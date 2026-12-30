@@ -53,6 +53,8 @@ For custom origins or to stop just the API, use two terminals instead. Stop each
 | --- | --- | --- |
 | `frontend/.env.local` | `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` |
 | `backend/.env` | `VECTORSEEK_CORS_ORIGINS` | `["http://127.0.0.1:3000","http://localhost:3000"]` |
+| `backend/.env` | `VECTORSEEK_FILE_LIMITS` | `{}` uses all [file ceilings](FILE_INGESTION.md#limits-and-failures). For example, `{"max_pages":10,"max_file_bytes":1048576}` lowers two limits. |
+| `backend/.env` | `VECTORSEEK_MAX_CONCURRENT_FILES` | `1` per process. Accepts 1 or 2. |
 
 Start from the adjacent `.env.example` files. Process variables take precedence. Use the public API base without credentials, a query string or fragment. Next.js embeds it in client code at build time. Restart development servers or rebuild production after changes. Use exact lower-case HTTP(S) origins with no path, wildcard, trailing slash or default port. Remember that localhost and 127.0.0.1 are distinct origins.
 
@@ -64,6 +66,12 @@ With the API running, open [Swagger UI](http://127.0.0.1:8000/docs), expand **PO
 
 Keep private inputs in `backend/private/`, `backend/uploads/` or `backend/data/`. Generated models, indexes and embeddings belong in the respective artifact directories under the repository or package root. Python modules with those names inside `backend/app/` remain trackable. The tracked cricket examples are original public fixtures with LF line endings.
 
+## Preview files
+
+Install the updated development lock before restarting the API. Run `./scripts/demo-file-ingestion.sh --sample` or `./scripts/demo-file-ingestion.sh --file "backend/private/Practice notes.pdf"`. The script resolves relative paths from your working directory. Use `--json` only when it is safe to print all text. The CLI uses the Python defaults independently of server environment settings.
+
+Open **POST /api/v1/ingestion/preview-file** in Swagger to select a PDF, TXT or Markdown file. See [File ingestion](FILE_INGESTION.md) for reproducible curl examples and the benchmark. ReportLab creates the sample in memory. The service needs only the runtime lock. Keep logging at the normal warning level or more verbose for pypdf so the adapter can detect parser warnings.
+
 ## Verify
 
 Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts the health endpoint for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
@@ -74,6 +82,7 @@ Individual checks can be run as follows. Build before running the browser tests.
 (cd backend && .venv/bin/ruff check . ../scripts && .venv/bin/ruff format --check . ../scripts)
 (cd backend && .venv/bin/python -m pytest -q)
 (cd backend && .venv/bin/python -m pytest -q tests/ingestion tests/test_ingestion_api.py)
+(cd backend && .venv/bin/python -m pytest -q tests/test_file_ingestion.py tests/test_file_api.py)
 (cd frontend && npm run lint && npm run typecheck)
 (cd frontend && npm run build && npm test)
 ```

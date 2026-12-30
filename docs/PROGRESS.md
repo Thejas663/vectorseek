@@ -1,8 +1,31 @@
 # Engineering progress
 
+## Phase 02 complete · Phase 02B file preview
+
+**Verified locally** on the 8 GB Apple Silicon Mac with Python 3.12.16, Node 26.13.1 and npm 11.20.0. The API and CLI extract PDF, TXT and Markdown into page-local passages. The landing page keeps the worked example and updates only its development label.
+
+| Check | Observed result |
+| --- | --- |
+| Baseline and dependencies | Started from `4afe227`. The original 72 tests passed before changes. The 12-note demo's JSON checksum stayed unchanged. Both generated Python locks reproduced exactly. uv and pip reported compatible installs. |
+| Clean reproduction | A temporary Git archive loaded the API schema with only the hash-pinned runtime install. After installing the development lock, all 137 backend tests passed, the sample matched the live HTTP response and the documented reconstruction ran successfully. |
+| Combined verification | `./scripts/check.sh` passed Ruff lint and format, 137 backend tests (72 existing and 65 new), ESLint, strict TypeScript, production build and 8 existing Playwright tests. |
+| Real uploads | The owner PDF was unavailable. The [generated equivalent](FILE_INGESTION.md#generated-acceptance-document) matched across CLI, curl and Swagger. Physical page 2 retained its warning. Pages 1 and 3 kept distinct IDs and exact sentence spans. Browser multipart from the frontend origin succeeded. An unapproved origin failed preflight. |
+| Failure handling | Live requests rejected invalid UTF-8, damaged embedded content, encryption, a textless PDF, 31 pages, oversized files and bodies, and unsupported types. Discovery, health, docs, schema and JSON preview still responded. Tests also exercised actual streamed lengths, spool closure and a blocked extraction with responsive health and busy rejection. |
+| Measurements | Seven timed warm runs for each of five generated inputs, with separate allocation measurements. See [local results](FILE_INGESTION.md#local-measurements). |
+
+### Review findings
+
+- **Correctness** — A damaged embedded form produced a partial page with only a parser warning. Strict preview now rejects that case. Page counts are cross-checked and every text span can be reconstructed.
+- **Resource management** — File, request, text, passage, JSON and admission limits serve separate purposes. Worker threads lack hard memory and time isolation. Use trusted local inputs.
+- **Architecture** — Each text-bearing page reuses the Phase 02A engine. A future index can retain source occurrences independently of reusable vectors.
+- **API and privacy** — Swagger initially filled optional text fields with `string`. Explicit empty examples and omitted-value handling now preserve the same identity as curl. Parser diagnostics and validation failures omit submitted data.
+- **Maintenance** — The sample generator avoids tracked PDFs. The adapter uses Starlette multipart callbacks. Exercise spooling, truncated uploads and the complete Swagger workflow after framework upgrades.
+
+Phase 03 remains planned. Start with a small labeled passage set, tokenizer length checks and an exact cosine reference for later comparisons.
+
 ## Phase 02A · Plain-text ingestion
 
-**Verified locally** on Apple Silicon with Python 3.12.16, Node 26.13.1 and npm 11.20.0. Phase 02B remains pending.
+**Verified locally** on Apple Silicon with Python 3.12.16, Node 26.13.1 and npm 11.20.0.
 
 The independent Python pipeline validates plain text, fingerprints revisions, maps conservative normalization back to original code points and generates bounded, ordered passages. The API exposes a stateless preview. Only the phase label and status copy changed on the landing page.
 
@@ -24,7 +47,7 @@ The independent Python pipeline validates plain text, fingerprints revisions, ma
 - **Retrieval integration** — Both future retrieval modes can consume identical passage IDs. Changes to source revision or window policy invalidate derived IDs. Character windows still need token checks before embedding.
 - **Repository** — The locked environment supports route-level byte limits. No new dependencies were installed. The approved worked example remains independent of ingestion.
 
-Start Phase 02B with a small file-to-page contract and an original multipage fixture. Decide how a file revision relates to page-local text offsets and how empty or unsupported pages are reported. No file parsing, persistence, ranking or model inference has been added.
+Phase 02A established the plain-text contract for the subsequent file-to-page adapter.
 
 ## Phase 01 · Engineering foundation and product identity
 

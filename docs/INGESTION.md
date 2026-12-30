@@ -2,6 +2,8 @@
 
 A caller supplies Unicode text and keeps the original. VectorSeek returns a deterministic passage set with source spans. The Python package has no HTTP, database, model or filesystem dependency. Preview requests do not retain submissions.
 
+[File ingestion](FILE_INGESTION.md) uses this contract once per text-bearing page. In that context `source_id` is the parent file ID, `document_id` is the page ID and `revision` fingerprints the extracted page text. Keep the separate raw file revision for attribution. The original JSON endpoint and its limits are unchanged.
+
 ```mermaid
 flowchart LR
     A[Validate source and config] --> B[Identify source and hash raw UTF-8]

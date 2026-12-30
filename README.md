@@ -4,7 +4,13 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 02A · Plain-text ingestion** — Preview deterministic passages with source offsets in Python or Swagger UI. File extraction, search, storage and evaluation are planned. There are no retrieval benchmarks yet.
+**Phase 02 complete · Text and file ingestion** — Preview deterministic passages from plain text, PDFs with extractable text, UTF-8 TXT and Markdown. Every file passage links back to a page and its source offsets. Search, storage and evaluation are planned.
+
+## Preview a document
+
+After setup, run `./scripts/demo-file-ingestion.sh --sample`. It creates a three-page cricket drill in memory, reports a diagram on page 2 and reconstructs passages on pages 1 and 3. Use `./scripts/demo-file-ingestion.sh --file "backend/private/Practice notes.pdf"` for a local document. Add `--json` only to print the complete extracted text.
+
+In [Swagger UI](http://127.0.0.1:8000/docs), open **POST /api/v1/ingestion/preview-file** and choose **Try it out** to select a file. Use trusted local documents up to 5 MiB and 30 pages. There is no OCR or persistent upload library. See [File ingestion](docs/FILE_INGESTION.md) for curl examples, provenance, limits and timings.
 
 ## Process original coaching notes
 
@@ -47,12 +53,12 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | --- | --- | --- |
 | `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
-| `backend/app/ingestion`, `backend/examples` | Plain-text validation, normalization, position mapping, passage generation and a cricket demo | Python, Pydantic |
+| `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
 
-The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates the working text pipeline from planned extraction and retrieval.
+The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates the working ingestion pipeline from planned retrieval.
 
 ## Where the project is headed
 
