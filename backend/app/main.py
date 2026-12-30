@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -26,10 +27,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = FastAPI(
         title="VectorSeek API",
         version=VERSION,
-        description="Service health and stateless plain-text ingestion. Search is planned.",
+        description="Service health and stateless text and file ingestion. Search is planned.",
         lifespan=lifespan,
         redoc_url=None,
     )
+    # Multipart diagnostics can include private header data.
+    logging.getLogger("python_multipart").setLevel(logging.CRITICAL + 1)
+    api.state.file_limits = config.file_limits
+    api.state.file_slots = asyncio.Semaphore(config.max_concurrent_files)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
