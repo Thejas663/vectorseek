@@ -27,11 +27,11 @@ export default function Home() {
         <p className="flex items-center gap-2">
           <CircleDashed size={16} className="shrink-0 text-accent" />
           <span>
-            <strong className="font-medium text-secondary">Phase 01</strong>
+            <strong className="font-medium text-secondary">Phase 02A</strong>
             <span className="px-2" aria-hidden="true">
               ·
             </span>
-            In development. Live search is planned.
+            Text ingestion preview in API docs.
           </span>
         </p>
         <nav aria-label="Project" className="flex gap-6">

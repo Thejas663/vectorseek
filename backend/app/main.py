@@ -26,14 +26,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = FastAPI(
         title="VectorSeek API",
         version=VERSION,
-        description="Service metadata and process health for VectorSeek. Search is planned.",
+        description="Service health and stateless plain-text ingestion. Search is planned.",
         lifespan=lifespan,
         redoc_url=None,
     )
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
         allow_credentials=False,
     )
     api.include_router(router)
