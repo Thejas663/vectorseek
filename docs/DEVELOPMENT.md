@@ -56,6 +56,14 @@ For custom origins or to stop just the API, use two terminals instead. Stop each
 
 Start from the adjacent `.env.example` files. Process variables take precedence. Use the public API base without credentials, a query string or fragment. Next.js embeds it in client code at build time. Restart development servers or rebuild production after changes. Use exact lower-case HTTP(S) origins with no path, wildcard, trailing slash or default port. Remember that localhost and 127.0.0.1 are distinct origins.
 
+## Preview text
+
+Run `./scripts/demo-ingestion.sh` from the root with just the backend environment installed. Append `--repeat-first --json` for a structured duplicate example or `--benchmark` for generated-input timings. Neither mode requires running servers.
+
+With the API running, open [Swagger UI](http://127.0.0.1:8000/docs), expand **POST /api/v1/ingestion/preview**, choose **Try it out**, edit the JSON and execute. Use [Ingestion](INGESTION.md) to interpret original and normalized offsets or reproduce the request with curl.
+
+Keep private inputs in `backend/private/`, `backend/uploads/` or `backend/data/`. Generated models, indexes and embeddings belong in the respective artifact directories under the repository or package root. Python modules with those names inside `backend/app/` remain trackable. The tracked cricket examples are original public fixtures with LF line endings.
+
 ## Verify
 
 Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts the health endpoint for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
@@ -65,6 +73,7 @@ Individual checks can be run as follows. Build before running the browser tests.
 ```sh
 (cd backend && .venv/bin/ruff check . ../scripts && .venv/bin/ruff format --check . ../scripts)
 (cd backend && .venv/bin/python -m pytest -q)
+(cd backend && .venv/bin/python -m pytest -q tests/ingestion tests/test_ingestion_api.py)
 (cd frontend && npm run lint && npm run typecheck)
 (cd frontend && npm run build && npm test)
 ```

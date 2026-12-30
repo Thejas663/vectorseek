@@ -1,11 +1,12 @@
 # Roadmap
 
-Only Phase 01 is implemented. Each later milestone needs evidence from this repository before it can be marked complete.
+Phase 01 and Phase 02A are implemented. Phase 02 remains open until file extraction is verified. Each later milestone needs evidence from this repository before it can be marked complete.
 
 | Phase | Scope | Completion criteria |
 | --- | --- | --- |
 | 01 | Engineering foundation and identity | Reproduce both installs, pass lint, type checks, build and tests, inspect five viewport sizes and demonstrate live recovery. |
-| 02 | Document ingestion | Validate text and supported files. Extract, normalize and chunk small fixtures with stable IDs, source spans and metadata. Test empty, duplicate and malformed inputs and chunk boundaries. |
+| 02A | Plain-text ingestion | Validate, normalize and chunk text with deterministic IDs and reconstructable spans. Verify duplicate handling, bounded preview requests and the local demonstration. |
+| 02B | File and PDF extraction | Extract bounded file and page fixtures. Verify file revisions, page references and source spans through the existing text pipeline. Reject malformed, unsupported and empty files predictably. |
 | 03 | Exact semantic retrieval | Batch all-MiniLM-L6-v2 on CPU, normalize vectors, cache by revision and compare FAISS exact top-k against direct cosine calculations on a fixture. |
 | 04 | Lexical and hybrid ranking | Test BM25 term matching, candidate deduplication, missing scores, normalization, ties and hybrid weight endpoints. Compare all three modes on the same coaching notes. |
 | 05 | Approximate retrieval | Measure HNSW recall against the exact baseline over named parameter settings. Record build time, memory and warm-query latency separately. |

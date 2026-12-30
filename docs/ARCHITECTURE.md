@@ -1,8 +1,8 @@
 # VectorSeek architecture
 
-## Phase 01 · Implemented
+## Through Phase 02A · Implemented
 
-The monorepo contains a Next.js web app and one modular FastAPI service. Two local processes share an HTTP contract. A visitor can inspect API health and compare two hand-authored passages. Nothing is indexed, stored or ranked.
+The monorepo contains a Next.js web app, one modular FastAPI service and an independently callable Python ingestion package. The landing page compares hand-authored passages. Swagger and the CLI exercise real text processing. Nothing is indexed, stored or ranked.
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,15 @@ flowchart LR
     API -->|JSON and allowed origin| Client
     Client -->|Validate and update| Indicator["Connection indicator"]
     Browser -->|"GET /docs or /openapi.json"| API
+    Swagger -->|"POST /api/v1/ingestion/preview"| API
+    API -->|Validated source and config| Engine[Plain-text ingestion]
+    CLI[Cricket demonstration] --> Engine
+    Engine --> Result[Passages with source spans]
 ```
 
 ### Boundaries
+
+- **Ingestion** — `backend/app/ingestion` owns validation, identity, normalization, offset mapping and passage boundaries. The HTTP adapter limits body bytes, sanitizes validation errors and calls the same Python function as the CLI. Health does no ingestion work. See [Ingestion](INGESTION.md) for the contracts and measured costs.
 
 - **Page and layout** — App Router renders navigation, introduction and footer statically. The decorative field is generated from curves at build time. It contains no embeddings. Only the worked example and the connection indicator require client state.
 - **Health client** — `frontend/src/lib/config.ts` supplies the API base for both requests and docs. The client checks HTTP status, JSON and field values. The hook cancels obsolete requests, ignores stale completions and exposes manual retry. A five-second timeout or network error gives an unavailable state. Unexpected JSON gives an invalid state.
@@ -29,7 +35,9 @@ flowchart LR
 | `/docs` | Interactive Swagger UI |
 | `/openapi.json` | Machine-readable service schema |
 
-## Planned offline ingestion
+The JSON POST preview is separate from these GET operations. Explicit origins permit GET and POST, with JSON preflight handled by CORS middleware.
+
+## Planned file ingestion and indexing
 
 ```mermaid
 flowchart LR
@@ -38,7 +46,7 @@ flowchart LR
     B --> G[Embedding generation] --> F[FAISS indexing]
 ```
 
-This is a proposed batch sequence. Lexical indexing and embedding generation both consume the same versioned chunks and IDs. The lexical index does not supply the model input. Ingestion will own validation, extraction and source offsets. Persistence will store identifiers, provenance, document revisions and eventually search history. Indexing will build and publish derived artifacts against a specific collection revision.
+Only text validation, normalization, chunking and in-memory metadata exist today. Phase 02B will supply extracted source text and page provenance. Later, lexical indexing and embedding generation will consume the same versioned passages independently. Persistence will store identifiers, provenance, revisions and eventually search history. Indexing will publish derived artifacts against a specific collection revision.
 
 Start locally with SQLite for metadata and files for rebuildable indexes. Keep original documents private. Test deletion and replacement against every derived artifact. Consider PostgreSQL if multiple writers, transactional contention or remote deployment justify a separate service.
 

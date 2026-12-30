@@ -4,7 +4,13 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 01 · Engineering foundation** — The web interface and API run locally. Search, uploads, storage and evaluation are planned. There are no retrieval benchmarks yet.
+**Phase 02A · Plain-text ingestion** — Preview deterministic passages with source offsets in Python or Swagger UI. File extraction, search, storage and evaluation are planned. There are no retrieval benchmarks yet.
+
+## Process original coaching notes
+
+After setup, run `./scripts/demo-ingestion.sh` without a server. It processes 12 notes into 15 passages using the default 600-character window. Try `--repeat-first --json` to see duplicate handling and source reconstruction.
+
+For your own text, open [Swagger UI](http://127.0.0.1:8000/docs) and execute `POST /api/v1/ingestion/preview`. The API processes one document in memory and returns its revision, passages and original source spans. See [Ingestion](docs/INGESTION.md) for the contract, limits and local experiment.
 
 ## Try the worked example
 
@@ -41,11 +47,12 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | --- | --- | --- |
 | `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
-| `backend/app` | Metadata, versioned liveness, explicit CORS, settings and OpenAPI | FastAPI, Pydantic, Uvicorn |
+| `backend/app/ingestion`, `backend/examples` | Plain-text validation, normalization, position mapping, passage generation and a cricket demo | Python, Pydantic |
+| `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
 
-The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates this path from the planned ingestion and retrieval pipelines.
+The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates the working text pipeline from planned extraction and retrieval.
 
 ## Where the project is headed
 
