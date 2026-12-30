@@ -29,6 +29,19 @@ class Contract(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid", hide_input_in_errors=True)
 
 
+def validate_characters(value: str) -> None:
+    if _UNSUPPORTED.search(value) or value.find("\ufeff", 1) != -1:
+        raise ValueError("Unsupported control, surrogate or misplaced BOM")
+
+
+def text_revision(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def source_document_id(source_id: str, page_number: int | None) -> str:
+    return identifier("doc", "source", source_id, page_number)
+
+
 class SourceDocument(Contract):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS, repr=False)
@@ -52,19 +65,18 @@ class SourceDocument(Contract):
     @field_validator("text")
     @classmethod
     def validate_text(cls, value: str) -> str:
-        if _UNSUPPORTED.search(value) or value.find("\ufeff", 1) != -1:
-            raise ValueError("Unsupported control, surrogate or misplaced BOM")
+        validate_characters(value)
         if not value.removeprefix("\ufeff").strip():
             raise ValueError("Text must contain non-whitespace content")
         return value
 
     @property
     def revision(self) -> str:
-        return hashlib.sha256(self.text.encode("utf-8")).hexdigest()
+        return text_revision(self.text)
 
     def document_id(self, revision: str) -> str:
         if self.source_id is not None:
-            key = ("source", self.source_id)
+            return source_document_id(self.source_id, self.page_number)
         elif self.source_ref is not None:
             key = ("reference", self.source_ref)
         else:
