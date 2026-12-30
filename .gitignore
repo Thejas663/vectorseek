@@ -13,10 +13,6 @@ node_modules/
 .next/
 dist/
 coverage/
-uploads/
-data/
-indexes/
-models/
 .cache/
 *.pdf
 *.faiss
@@ -50,8 +46,36 @@ credentials*.json
 .npmrc
 
 # Local collections and generated artifacts
-datasets/
-embeddings/
+# Keep these at project/package roots so app modules remain trackable.
+/uploads/
+/data/
+/indexes/
+/models/
+/datasets/
+/embeddings/
+/artifacts/
+/private/
+/backend/uploads/
+/backend/data/
+/backend/indexes/
+/backend/models/
+/backend/datasets/
+/backend/embeddings/
+/backend/artifacts/
+/backend/private/
+/frontend/uploads/
+/frontend/data/
+/frontend/indexes/
+/frontend/models/
+/frontend/datasets/
+/frontend/embeddings/
+/frontend/artifacts/
+/frontend/private/
+*.onnx
+*.joblib
+*.pth
+*.bin
+*.jsonl
 *.npz
 *.safetensors
 *.pt
