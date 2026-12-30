@@ -1,0 +1,97 @@
+# Local development
+
+Run commands from the checkout root unless a different directory is shown. Use a POSIX system with Bash, Python 3.12 and npm. Node 26 is the tested runtime. The package also accepts Node 22.18+, 24 and newer releases starting at 26. Keep the working directory quoted if its path contains spaces.
+
+## Install once
+
+With Python 3.12 already available, create the environment.
+
+```sh
+python3.12 -m venv backend/.venv
+```
+
+If only the system Python is available on macOS, use this alternative with Python 3 and pip. It keeps the interpreter, tool and cache under the checkout. Keep `.tools/python` in place while this environment exists.
+
+```sh
+python3 -m pip install --target .tools --no-cache-dir uv==0.14.0
+export UV_PYTHON_INSTALL_DIR="$PWD/.tools/python" UV_CACHE_DIR="$PWD/.tools/uv-cache"
+.tools/bin/uv python install 3.12 --no-bin
+.tools/bin/uv venv --python 3.12 --seed backend/.venv
+```
+
+Install both sets of dependencies. The development file includes the runtime pins.
+
+```sh
+backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements-dev.txt
+npm ci --prefix frontend
+```
+
+Playwright runs one headless browser at a time. On macOS it uses an existing Google Chrome. Elsewhere it defaults to Playwright Chromium. To use bundled Chromium instead, run the following once and set the channel in any new shell used for checks.
+
+```sh
+(cd frontend && npx playwright install chromium)
+export PLAYWRIGHT_CHANNEL=chromium
+```
+
+## Run and stop
+
+`./scripts/dev.sh` starts Uvicorn with reload and Next.js in development mode. It picks the first free IPv4 loopback ports in 3000–3099 and 8000–8099. It sets the frontend API URL and backend allowlist for that pair, overriding those two settings for its children. Open the printed frontend address. Ctrl-C stops both process groups. A server exit stops its sibling. No packages are installed on startup.
+
+For custom origins or to stop just the API, use two terminals instead. Stop each with Ctrl-C.
+
+```sh
+(cd backend && .venv/bin/python -m uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port 8000)
+```
+
+```sh
+(cd frontend && npm run dev -- --hostname 127.0.0.1 --port 3000)
+```
+
+### Configuration for separate servers
+
+| File | Variable | Default |
+| --- | --- | --- |
+| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` |
+| `backend/.env` | `VECTORSEEK_CORS_ORIGINS` | `["http://127.0.0.1:3000","http://localhost:3000"]` |
+
+Start from the adjacent `.env.example` files. Process variables take precedence. Use the public API base without credentials, a query string or fragment. Next.js embeds it in client code at build time. Restart development servers or rebuild production after changes. Use exact lower-case HTTP(S) origins with no path, wildcard, trailing slash or default port. Remember that localhost and 127.0.0.1 are distinct origins.
+
+## Verify
+
+Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts the health endpoint for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
+
+Individual checks can be run as follows. Build before running the browser tests.
+
+```sh
+(cd backend && .venv/bin/ruff check . ../scripts && .venv/bin/ruff format --check . ../scripts)
+(cd backend && .venv/bin/python -m pytest -q)
+(cd frontend && npm run lint && npm run typecheck)
+(cd frontend && npm run build && npm test)
+```
+
+For a live smoke test with separate servers, open the page and [Swagger UI](http://127.0.0.1:8000/docs). Confirm the version agrees with the health response. Stop the API, choose **Check API connection**, switch perspectives, restart the API and choose **Retry**. The page should reconnect and keep the selection. No background polling occurs.
+
+```sh
+curl -i -H 'Origin: http://127.0.0.1:3000' http://127.0.0.1:8000/api/v1/health
+```
+
+### Update a dependency deliberately
+
+Edit the relevant `.in` file and compile the runtime list first with uv 0.14.0 on Python 3.12. For an intentional upgrade within an existing range, add `--upgrade-package NAME` to the appropriate compile command. Review both generated diffs, reinstall and run all checks.
+
+```sh
+cd backend
+../.tools/bin/uv pip compile --generate-hashes requirements.in -o requirements.txt
+../.tools/bin/uv pip compile --generate-hashes requirements-dev.in -o requirements-dev.txt
+```
+
+Use `uv` directly if already installed. In `frontend`, use npm with exact versions and commit the matching lockfile. Review `npm audit` before deciding on remediation.
+
+## Troubleshooting
+
+- **Unavailable** — Use the printed ports, verify the API directly and check the browser origin against CORS. A request expires after five seconds.
+- **Invalid response** — Check the target server and the JSON contract. The client expects a healthy VectorSeek API and a numeric three-part version.
+- **Startup validation error** — Check that the allowlist is a nonempty JSON array of complete origins. Remove unknown keys from the backend environment file.
+- **Browser executable missing** — Install Chromium and set the channel as shown above, or select an installed Chrome with `PLAYWRIGHT_CHANNEL=chrome`.
+- **Blocked local sockets** — Uvicorn, Next.js, Turbopack workers and the browser tests require loopback access. A restricted shell can prevent even the production build. Retry in a shell that permits local ports with a fresh Next.js build cache.
+- **Swagger shell without controls** — FastAPI serves the schema locally. Its default Swagger UI loads assets from a CDN. The raw [OpenAPI document](http://127.0.0.1:8000/openapi.json) remains available offline.

@@ -1,23 +1,60 @@
 # VectorSeek
 
-A document search project exploring how keyword and semantic retrieval rank the same evidence.
+**Search beyond keywords.**
 
-## First milestone
+VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-Search a small collection of cricket coaching notes. Compare BM25, MiniLM and hybrid results side by side. Select a passage to inspect the matched words, similarity score and rank changes as the semantic weight changes.
+**Phase 01 · Engineering foundation** — The web interface and API run locally. Search, uploads, storage and evaluation are planned. There are no retrieval benchmarks yet.
 
-Example query: **How do I score faster in the last two overs?** A useful result might describe death-over batting without using those exact words.
+## Try the worked example
 
-## Planned implementation
+*How can I score faster in the last two overs?*
 
-- Python and FastAPI for indexing and retrieval, with a Next.js interface.
-- Start with exact cosine search over normalized embeddings. Compare FAISS HNSW against the exact baseline before choosing a default.
-- Keep uploaded PDFs, extracted passages and generated indexes local. Link results back to the source page.
-- Evaluate relevance on held-out queries and report latency separately from model loading and indexing.
+Switch between **Keyword** and **Meaning**. A scoreboard description repeats the words in the question. A coaching note uses the cricket term *death overs* and gives batting advice. The highlights and explanations are hand-authored. The connection indicator and API version come from the running service.
 
-## Status
+## Quick start
 
-Project setup only. No application or benchmark results yet.
+Use Python 3.12, Node.js 26 and npm. Browser tests use installed Chrome on macOS. See [Development](docs/DEVELOPMENT.md) for local Python provisioning, other supported Node versions and Playwright setup.
+
+From the repository root, install once and run the checks.
+
+```sh
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements-dev.txt
+npm ci --prefix frontend
+./scripts/check.sh
+```
+
+Start both services. Press Ctrl-C to stop them.
+
+```sh
+./scripts/dev.sh
+```
+
+Open the [frontend](http://127.0.0.1:3000), [API metadata](http://127.0.0.1:8000/), [health check](http://127.0.0.1:8000/api/v1/health) or [Swagger UI](http://127.0.0.1:8000/docs). If a port is busy, follow the printed URLs. The launcher supplies matching loopback settings. No environment files are required.
+
+For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VECTORSEEK_CORS_ORIGINS` in `backend/.env` if you change the defaults. The two `.env.example` files show the format. Browser settings are public.
+
+## What runs today
+
+| Area | Responsibility | Tools |
+| --- | --- | --- |
+| `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
+| `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
+| `backend/app` | Metadata, versioned liveness, explicit CORS, settings and OpenAPI | FastAPI, Pydantic, Uvicorn |
+| `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
+| `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
+
+The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates this path from the planned ingestion and retrieval pipelines.
+
+## Where the project is headed
+
+The first retrieval milestone is a small local collection of cricket coaching notes. Compare BM25, MiniLM and hybrid results side by side, inspect supporting passages and see how semantic weight changes rank. Establish exact cosine retrieval before measuring HNSW recall and latency. Keep documents and derived indexes local.
+
+- [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
+- [Progress](docs/PROGRESS.md) records verification and limitations.
+- [Decisions](docs/DECISIONS.md) explains the trade-offs and when to revisit them.
+- [Development](docs/DEVELOPMENT.md) covers setup, tests, configuration and troubleshooting.
 
 ## Acknowledgments
 

@@ -1,0 +1,62 @@
+# VectorSeek architecture
+
+## Phase 01 · Implemented
+
+The monorepo contains a Next.js web app and one modular FastAPI service. Two local processes share an HTTP contract. A visitor can inspect API health and compare two hand-authored passages. Nothing is indexed, stored or ranked.
+
+```mermaid
+flowchart LR
+    Web["Next.js · 127.0.0.1 port 3000"] -->|Page, styles, SVG| Browser
+    Browser -->|Keyword or Meaning| Example["Local React state"]
+    Browser -->|Mount or manual check| Client["Typed health client"]
+    Client -->|"GET /api/v1/health"| API["FastAPI · 127.0.0.1 port 8000"]
+    API -->|JSON and allowed origin| Client
+    Client -->|Validate and update| Indicator["Connection indicator"]
+    Browser -->|"GET /docs or /openapi.json"| API
+```
+
+### Boundaries
+
+- **Page and layout** — App Router renders navigation, introduction and footer statically. The decorative field is generated from curves at build time. It contains no embeddings. Only the worked example and the connection indicator require client state.
+- **Health client** — `frontend/src/lib/config.ts` supplies the API base for both requests and docs. The client checks HTTP status, JSON and field values. The hook cancels obsolete requests, ignores stale completions and exposes manual retry. A five-second timeout or network error gives an unavailable state. Unexpected JSON gives an invalid state.
+- **Service** — `backend/app/main.py` creates FastAPI, mounts the versioned router and configures CORS. Lifespan logs use Uvicorn's logging setup. Pydantic Settings validates the origin list before startup. `core/config.py` holds the version and API prefix. Response models live in `schemas`. Framework defaults handle unknown routes, unsupported methods and unexpected errors without exposing a debug trace.
+- **Configuration** — The combined launcher pairs available loopback ports and passes settings through the environment. For independent processes, the backend reads `.env` and the frontend reads `.env.local`. Only public configuration enters browser bundles. See [Development](DEVELOPMENT.md).
+
+| GET path | Contract |
+| --- | --- |
+| `/` | Name, service, version and paths to docs and health |
+| `/api/v1/health` | HTTP 200 with `status=healthy`, `service=vectorseek-api` and a three-part version. Process liveness only. |
+| `/docs` | Interactive Swagger UI |
+| `/openapi.json` | Machine-readable service schema |
+
+## Planned offline ingestion
+
+```mermaid
+flowchart LR
+    D[Documents] --> V[Validation] --> E[Text extraction] --> C[Chunking]
+    C --> M[Metadata storage] --> B[BM25 indexing]
+    B --> G[Embedding generation] --> F[FAISS indexing]
+```
+
+This is a proposed batch sequence. Lexical indexing and embedding generation both consume the same versioned chunks and IDs. The lexical index does not supply the model input. Ingestion will own validation, extraction and source offsets. Persistence will store identifiers, provenance, document revisions and eventually search history. Indexing will build and publish derived artifacts against a specific collection revision.
+
+Start locally with SQLite for metadata and files for rebuildable indexes. Keep original documents private. Test deletion and replacement against every derived artifact. Consider PostgreSQL if multiple writers, transactional contention or remote deployment justify a separate service.
+
+## Planned online retrieval
+
+```mermaid
+flowchart LR
+    Q[User query] --> P[Query preprocessing]
+    P --> L[Lexical retrieval]
+    P --> S[Semantic retrieval]
+    L --> C[Candidate combination]
+    S --> C
+    C --> N[Score normalization] --> R[Hybrid ranking]
+    R --> A[Source attribution] --> O[API response]
+```
+
+Retrieval will expose pure Python interfaces to the HTTP layer and evaluation harness. Combine candidates by stable passage ID. Preserve raw BM25 and similarity values for explanations, define behavior for missing or tied scores and test the lexical and semantic weight extremes. Return passage text and source coordinates alongside contributions. Evaluation will compare against held-out relevance labels and an exact vector baseline.
+
+## Resource plan
+
+On an 8 GB machine, load a CPU model lazily, encode bounded batches and persist compact normalized float32 vectors. Key caches by content, chunking version and model revision. Reuse unchanged passages and publish compatible index revisions together. Keep model startup and indexing outside warm-query timings. Measure resident memory, recall and latency before substituting HNSW for exact search. Multiple web workers can duplicate model and index memory. Separate indexing workers or serving infrastructure only when measurements justify them.
