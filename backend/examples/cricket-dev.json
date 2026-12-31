@@ -1,0 +1,206 @@
+{
+  "schema": "vectorseek.cricket.dev.v1",
+  "purpose": "Development checks for finding a specific supporting passage. These labels are illustrative, not exhaustive relevance judgments. Reserve separate queries for final evaluation.",
+  "corpus": "backend/examples/cricket",
+  "commit": "a1ef0599f0eabacf8a6edc49a79d1e86a4a08dde",
+  "passage_policy": "char-v1:600:100",
+  "offsets": "Zero-based, end-exclusive Unicode code points in the exact UTF-8 decoded file, preserving newlines. Page 1 is the logical text page.",
+  "target_rule": "A hit must match the source filename and page and contain the entire annotated source span. Resolve with the source revision. Baseline passage ordinal is diagnostic only.",
+  "queries": [
+    {
+      "id": "Q01",
+      "query": "What should my partner and I look for in the field before the final twelve balls?",
+      "target": {
+        "filename": "01-death-over-batting.txt",
+        "file_revision": "f71344f42d3f2aacd92d8b7e384f8dda7ebbb68a2fa1a0a8d9a677e6c466f17a",
+        "page_number": 1,
+        "source_start": 63,
+        "source_end": 111,
+        "quote": "Find the shorter boundary and the longest throw.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q02",
+      "query": "How could I get a couple at the death without hitting the ball in the air?",
+      "target": {
+        "filename": "01-death-over-batting.txt",
+        "file_revision": "f71344f42d3f2aacd92d8b7e384f8dda7ebbb68a2fa1a0a8d9a677e6c466f17a",
+        "page_number": 1,
+        "source_start": 559,
+        "source_end": 642,
+        "quote": "A firm push into a wide pocket can turn a single into two without lifting the ball.",
+        "baseline_ordinal": 1
+      }
+    },
+    {
+      "id": "Q03",
+      "query": "What verbal cue can help me choose my footwork when practising against pace?",
+      "target": {
+        "filename": "02-playing-fast-bowling.txt",
+        "file_revision": "d20f57dd37607d541b50c153533a0779a8b79baddca2ffb0b8216405ebbc670d",
+        "page_number": 1,
+        "source_start": 289,
+        "source_end": 339,
+        "quote": "Call out \"front\" or \"back\" as you read the bounce.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q04",
+      "query": "What should I do with my bat when a delivery lands right by my toes?",
+      "target": {
+        "filename": "03-facing-yorkers.txt",
+        "file_revision": "6520ea0c3093da42e18ce23e87f067e49ff301e5aab5c05462d2527cfcc2859f",
+        "page_number": 1,
+        "source_start": 44,
+        "source_end": 116,
+        "quote": "Keep the bat lift compact and bring the blade down beside the front pad.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q05",
+      "query": "Why move down the wicket to a spinner?",
+      "target": {
+        "filename": "04-playing-spin.txt",
+        "file_revision": "829c94e8b6580e2a6b956f1d8dbcf62454d8972e8fd52d8f58c6629d438ab0d1",
+        "page_number": 1,
+        "source_start": 44,
+        "source_end": 138,
+        "quote": "A positive step towards the pitch of the ball reduces the distance it can turn after bouncing.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q06",
+      "query": "What should a new batter figure out during the opening few balls?",
+      "target": {
+        "filename": "05-building-an-innings.txt",
+        "file_revision": "9a75b8efb5963ec9d118ce6a9783ee0bc73b3293a44539644f3cc7b2d6e007db",
+        "page_number": 1,
+        "source_start": 38,
+        "source_end": 136,
+        "quote": "Learn the pace of the pitch, check the bounce and identify a shot you can repeat along the ground.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q07",
+      "query": "What scoring rate is needed to get 36 off 24?",
+      "target": {
+        "filename": "06-chasing-a-target.txt",
+        "file_revision": "308f5a1d02cfa84b439646fe39465769daf7863e38f8892f79a20ea3f5202b14",
+        "page_number": 1,
+        "source_start": 92,
+        "source_end": 129,
+        "quote": "That works out to nine runs per over.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q08",
+      "query": "When chasing late in the game, what does a long chase for the boundary rider tell the batters?",
+      "target": {
+        "filename": "06-chasing-a-target.txt",
+        "file_revision": "308f5a1d02cfa84b439646fe39465769daf7863e38f8892f79a20ea3f5202b14",
+        "page_number": 1,
+        "source_start": 621,
+        "source_end": 697,
+        "quote": "If the deep fielder has a long way to travel, a second run may be available.",
+        "baseline_ordinal": 1
+      }
+    },
+    {
+      "id": "Q09",
+      "query": "How can a powerplay batter reach the rope along the ground if cover is inside the circle?",
+      "target": {
+        "filename": "07-powerplay-strategy.txt",
+        "file_revision": "d2acf5d2b5f9a677bf9b967df5a06b6df8aa08e71d9e1340a7f2af088e5ec2e7",
+        "page_number": 1,
+        "source_start": 156,
+        "source_end": 254,
+        "quote": "With cover up, a well-timed drive through the gap can reach the boundary without going in the air.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q10",
+      "query": "How can I check whether a ball curved in flight or just started at an angle?",
+      "target": {
+        "filename": "08-swing-bowling.txt",
+        "file_revision": "6fe1f6ecb30f4c8083051f72528580860eac48e388fbb45dfa602297756dfa28",
+        "page_number": 1,
+        "source_start": 324,
+        "source_end": 379,
+        "quote": "Record the starting line and finishing line separately.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q11",
+      "query": "What should a wicketkeeper move first when collecting a delivery?",
+      "target": {
+        "filename": "09-wicketkeeping.txt",
+        "file_revision": "f5ef1fb668ff25d173cd33f80998ae3be53eaf6aa952c3b732816fa0e2836de5",
+        "page_number": 1,
+        "source_start": 74,
+        "source_end": 137,
+        "quote": "Move the feet towards the line before reaching with the gloves.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q12",
+      "query": "As captain, how can I use my fielders to stop the opposition stealing a second run?",
+      "target": {
+        "filename": "10-field-placement.txt",
+        "file_revision": "7e40984630cd10b0291ab224ddea4f7591e87f1168be8f759bd56cd547a13d22",
+        "page_number": 1,
+        "source_start": 350,
+        "source_end": 427,
+        "quote": "Bring one fielder in a few steps if the pair keeps turning singles into twos.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q13",
+      "query": "Which batter should decide whether to take a single?",
+      "target": {
+        "filename": "11-running-between-wickets.txt",
+        "file_revision": "305cc7ca5547db2bca004c2e9dd911323a9342d56c712d7e4e47f1916a519a79",
+        "page_number": 1,
+        "source_start": 135,
+        "source_end": 190,
+        "quote": "The partner with the clearer view should make the call.",
+        "baseline_ordinal": 0
+      }
+    },
+    {
+      "id": "Q14",
+      "query": "How do I make a drill for taking two runs less predictable?",
+      "target": {
+        "filename": "11-running-between-wickets.txt",
+        "file_revision": "305cc7ca5547db2bca004c2e9dd911323a9342d56c712d7e4e47f1916a519a79",
+        "page_number": 1,
+        "source_start": 547,
+        "source_end": 607,
+        "quote": "Alternate a clean pickup with a slow chase towards the rope.",
+        "baseline_ordinal": 1
+      }
+    },
+    {
+      "id": "Q15",
+      "query": "If two teammates are both going for a catch, what should they do?",
+      "target": {
+        "filename": "12-catching-practice.txt",
+        "file_revision": "e6ce22b3a2309e115668ffd6811a258238a88409edc3f436c2169be8ff96af83",
+        "page_number": 1,
+        "source_start": 167,
+        "source_end": 223,
+        "quote": "Call early when two fielders could reach the same catch.",
+        "baseline_ordinal": 0
+      }
+    }
+  ]
+}
