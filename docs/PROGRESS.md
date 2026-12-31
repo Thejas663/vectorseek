@@ -1,5 +1,19 @@
 # Engineering progress
 
+## Phase 05 complete · Opt-in HNSW
+
+Started from reviewed `8674730`. The saved baseline passed 158 backend, 49 search and 8 Playwright tests. The 12 notes, label fixture, exact semantic ranks, BM25 and hybrid results remained unchanged. After implementation the entire Phase 04 evaluation object matched the original.
+
+| Check | Evidence |
+| --- | --- |
+| Labeled retrieval | One shared query embedding per question. B32 reproduced all 15 exact top-three lists. Both methods had 8 first-place hits, 10 top-three hits and MRR@3 of 0.588889. |
+| Synthetic scaling | Ran smoke and two full offline processes on the 8 GB M3. Both sizes reproduced vector hashes, graph hashes and recall. Eleven settings qualified at 8,192 rows. B16 had the lowest qualifying lookup p95 in both runs. [Protocol and results](ANN_BENCHMARK.md) |
+| Self-review | Checked bounded calls with exact search disabled, sentinel handling, independent score mapping, tie credit, unchanged exact tie ordering and repeated graph construction. Confirmed native timing excludes exhaustive sorting and verification. |
+| Files | Both tokenizers agreed on all records before ranking the generated and original three-page PDFs. The textless page produced a warning and zero rows. The repeated call retained separate page 1 and 3 identities. Reconstructed returned slices and verified the bundled cache was unchanged. |
+| Regression | `./scripts/check.sh` passed dependency checks, Ruff, ESLint, strict TypeScript, production build, 161 lightweight tests and 8 Playwright tests. `./scripts/check-search.sh` passed 77 tests. Total 246 passed, zero skipped. Both ingestion demos, the local web page, discovery, API docs, schema, health and both preview endpoints passed. |
+
+The CLI defaults to exact semantic search. No search route or persistent index was added.
+
 ## Phase 04 complete · Local ranking comparison
 
 Started with a clean `efec595` checkout on the 8 GB Apple M3. The original 147 backend tests, 8 browser tests and 27 search tests passed before ranking changes. Phase 03 ranks, metrics and the fixture SHA-256 reproduced exactly. Dependencies, the model, the public corpus, expected evidence, passage policy and cache keys stayed fixed.

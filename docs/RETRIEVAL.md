@@ -1,4 +1,4 @@
-# Local lexical, semantic and hybrid retrieval · Phase 04
+# Local retrieval · Phase 05
 
 Search the 12 original cricket notes or one trusted local file. Results are ranked source excerpts. The CLI and Python library run independently of the preview API. There is no search route, hosted inference, public document service or generated answer.
 
@@ -44,6 +44,40 @@ PY
 ```
 
 For files pass `file_pages(ingest_file(source_file))` to `Search.build`. Keep one encoder alive for multiple searches. The library defaults to no disk cache. Only opt in for public material. Page metadata and warning codes remain available in `engine.pages`.
+
+## Optional HNSW semantic search
+
+The original commands retain exact semantics and the original JSON fields. Select `--index hnsw` for an approximate semantic query. Use `--index exact` for an explicit flat query. The CLI can summarize a local file after [creating the sample](FILE_INGESTION.md#run-it-locally).
+
+```sh
+./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --index hnsw --top-k 3 --ef-search 32 --json
+./scripts/demo-search.sh --file "tmp/pdfs/Running drill.pdf" --query "When should we attempt a second run?" --index hnsw --top-k 3
+./scripts/benchmark-ann.sh --profile smoke --json
+./scripts/benchmark-ann.sh --profile full --json
+```
+
+To build just the graph in Python, use the same launcher and `page` from the example above. Create the encoder once in that process and omit `Search.build`.
+
+```python
+from app.retrieval.evidence import prepare
+from app.retrieval.hnsw import GraphConfig, HNSWIndex
+from app.retrieval.vectors import document_vectors
+
+encoder = MiniLM()
+records = prepare((page,), encoder.budget)
+vectors, stats = document_vectors(records, encoder)
+graph = HNSWIndex(records, vectors, GraphConfig(m=16, ef_construction=128, ef_search=32))
+result = graph.search(encoder.query("When should I call?"), k=3)
+print(result.effective_k, result.ef_search, result.warning)
+for hit in result.hits:
+    print(hit.record.occurrence_id, hit.record.source_start, hit.score, hit.record.excerpt)
+```
+
+`--m` controls graph connectivity (2–64, default 16). `--ef-construction` controls construction breadth (M–512, default 128). `--ef-search` controls query breadth (1–8,192, default 32). Validate positive integer k. The native call requests min(k, N) and raises breadth to at least that number before the call. An empty collection returns no hits. JSON reports requested and effective counts, effective breadth, metric, dimension, threads, seed, build time, warnings and every returned record.
+
+The graph searches once. Ignore native sentinel −1 and warn about shortages. Reject other invalid IDs, repeated rows and nonfinite valid scores before indexing metadata. Sort returned scores descending with occurrence ID as the tie-breaker. An unvisited tied row can remain outside the list. No exhaustive scan, retry or exact fill occurs. Use a single thread per instance because breadth is configured on the graph. Only the public coaching vectors use the existing disk cache.
+
+The graph cannot supply the complete collection required for hybrid normalization. Index selection therefore applies to standalone semantic queries only. Use the [benchmark report](ANN_BENCHMARK.md) for the labeled comparison, synthetic sweep, memory measurements and limitations. The 15 coaching questions remain development data.
 
 ## Comparing three rankings
 

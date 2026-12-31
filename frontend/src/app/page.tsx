@@ -27,11 +27,11 @@ export default function Home() {
         <p className="flex items-center gap-2">
           <CircleDashed size={16} className="shrink-0 text-accent" />
           <span>
-            <strong className="font-medium text-secondary">Phase 04</strong>
+            <strong className="font-medium text-secondary">Phase 05</strong>
             <span className="px-2" aria-hidden="true">
               ·
             </span>
-            Compare search modes in the local CLI.
+            Exact and HNSW search in the local CLI.
           </span>
         </p>
         <nav aria-label="Project" className="flex gap-6">

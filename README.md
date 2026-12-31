@@ -4,7 +4,7 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 04 complete · Compare three rankings locally** — Search 12 coaching notes or one local PDF, TXT or Markdown file. The Python library and CLI compare BM25, MiniLM cosine and a weighted blend. Inspect term contributions, rank changes and original source spans. The web example remains hand-authored.
+**Phase 05 complete · Exact and approximate local search** — Search 12 coaching notes or one local PDF, TXT or Markdown file. The Python library and CLI compare BM25, MiniLM cosine and a weighted blend. Semantic queries can opt into FAISS HNSW. The web example remains hand-authored.
 
 ## Try a real search
 
@@ -19,6 +19,16 @@ backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements
 ```
 
 The yorker passage ranked first by cosine and in the 50/50 blend. Across 15 frozen development questions, blending increased top-three hits from 10 to 11 but reduced first-place hits from 8 to 6. Semantic search remains the default. See [Retrieval](docs/RETRIEVAL.md) for all ranks, calculations, file mode, Python usage and timings. The API and previews work without search dependencies.
+
+### When does the graph help?
+
+```sh
+./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --index hnsw --top-k 3 --ef-search 32 --json
+./scripts/benchmark-ann.sh --profile smoke
+./scripts/benchmark-ann.sh --profile full --json
+```
+
+On 8,192 **synthetic** passages, graph B at search breadth 64 reduced native lookup time by a factor of 5.04. Once query encoding was included, median latency fell from 3.116 to 3.072 ms. Exact search was faster on the 256-passage smoke workload. Exact remains the default. See the [benchmark report](docs/ANN_BENCHMARK.md) for recall, a missed neighbor, build cost and memory.
 
 ## Preview a document
 
@@ -68,7 +78,7 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
 | `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
-| `backend/app/retrieval`, `backend/search_tests` | BM25, optional CPU embeddings, exact ranking, hybrid explanations, cache and numerical checks | Python, Sentence Transformers, PyTorch, FAISS CPU, NumPy |
+| `backend/app/retrieval`, `backend/search_tests` | BM25, CPU embeddings, flat and HNSW search, hybrid explanations, cache and numerical checks | Python, Sentence Transformers, PyTorch, FAISS CPU, NumPy |
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
@@ -77,7 +87,7 @@ The browser calls FastAPI directly. Health checks run on load and on request. Th
 
 ## Where the project is headed
 
-The exact rankings provide a baseline for later approximate retrieval experiments. Persistence, a query API, an interactive search workspace and evaluation on unseen questions remain future work.
+Persistence, a query API, an interactive search workspace and evaluation on unseen questions remain future work.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

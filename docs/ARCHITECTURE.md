@@ -1,6 +1,6 @@
 # VectorSeek architecture
 
-## Through Phase 04 · Implemented
+## Through Phase 05 · Implemented
 
 The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds in-memory indexes for exact semantic, lexical and hybrid ranking.
 
@@ -54,6 +54,10 @@ flowchart LR
     V --> R
     T --> A[Ordered metadata]
     R --> F[FAISS IndexFlatIP]
+    R --> G[Optional FAISS HNSWFlat]
+    E --> G
+    G --> O[Bounded semantic results]
+    A --> O
     R --> N[NumPy cosine reference]
     Q[Query] --> E[Same CPU encoder] --> F
     E --> N
@@ -68,6 +72,8 @@ flowchart LR
 `prepare` reconstructs each final record from the page and token budget. `Search.build` constructs FAISS once. `CompareSearch` builds BM25 on those exact records. The lexical-only CLI takes a shorter path through a verified standalone tokenizer and BM25. It never loads the encoder or accesses the vector cache. Neither Next.js nor FastAPI imports the search stack.
 
 `Channels` checks raw hits against the complete record tuple before calculating query-relative scores. Evaluation and interactive explanations use the same ordering. Each comparison performs one query embedding, one full FAISS scan and one lexical lookup. Different weights reuse those values. The independent reference scorer lives under tests. See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and measurements.
+
+The graph branch builds only `IndexHNSWFlat` for an approximate semantic query. It keeps a tuple of final records and lets the graph own its vector storage. Native IDs are checked before metadata access. The bounded list has no edge to fusion because normalization requires full scores. Only experiments hold both types of index. The [benchmark](ANN_BENCHMARK.md) shares a read-only input matrix by convention and verifies native scores against explicit float64 norms outside the timers.
 
 ## Planned indexing and persistence
 
