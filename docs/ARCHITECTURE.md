@@ -1,6 +1,6 @@
 # VectorSeek architecture
 
-## Through Phase 05 · Implemented
+## Through Phase 06 · Implemented
 
 The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds in-memory indexes for exact semantic, lexical and hybrid ranking.
 
@@ -40,7 +40,7 @@ flowchart LR
 | `/docs` | Interactive Swagger UI |
 | `/openapi.json` | Machine-readable service schema |
 
-The POST previews accept JSON at `/api/v1/ingestion/preview` and multipart at `/api/v1/ingestion/preview-file`. Explicit origins permit GET and POST, with preflight handled by CORS middleware.
+The POST previews accept JSON at `/api/v1/ingestion/preview` and multipart at `/api/v1/ingestion/preview-file`. Preview mode permits GET and POST from explicit origins. The opt-in API adds PUT, DELETE, If-Match and exposed ETag and Retry-After headers.
 
 ## Local retrieval
 
@@ -69,40 +69,52 @@ flowchart LR
     A --> H
 ```
 
-`prepare` reconstructs each final record from the page and token budget. `Search.build` constructs FAISS once. `CompareSearch` builds BM25 on those exact records. The lexical-only CLI takes a shorter path through a verified standalone tokenizer and BM25. It never loads the encoder or accesses the vector cache. Neither Next.js nor FastAPI imports the search stack.
+`prepare` reconstructs each final record from the page and token budget. `Search.build` constructs FAISS once. `CompareSearch` builds BM25 on those exact records. The lexical-only CLI takes a shorter path through a verified standalone tokenizer and BM25. It never loads the encoder or accesses the vector cache. Next.js and the default preview service remain independent of the search stack.
 
 `Channels` checks raw hits against the complete record tuple before calculating query-relative scores. Evaluation and interactive explanations use the same ordering. Each comparison performs one query embedding, one full FAISS scan and one lexical lookup. Different weights reuse those values. The independent reference scorer lives under tests. See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and measurements.
 
-The graph branch builds only `IndexHNSWFlat` for an approximate semantic query. It keeps a tuple of final records and lets the graph own its vector storage. Native IDs are checked before metadata access. The bounded list has no edge to fusion because normalization requires full scores. Only experiments hold both types of index. The [benchmark](ANN_BENCHMARK.md) shares a read-only input matrix by convention and verifies native scores against explicit float64 norms outside the timers.
+The graph branch builds only `IndexHNSWFlat` for an approximate semantic query. It keeps a tuple of final records and lets the graph own its vector storage. Native IDs are checked before metadata access. The bounded list has no edge to fusion because normalization requires full scores. A standalone graph CLI query needs no flat index. The workspace can hold both for the current revision. The [benchmark](ANN_BENCHMARK.md) shares a read-only input matrix by convention and verifies native scores against explicit float64 norms outside the timers.
 
-## Planned indexing and persistence
-
-```mermaid
-flowchart LR
-    C[Versioned passages] --> M[Metadata storage]
-    C --> B[BM25 indexing]
-    C --> G[Embedding generation] --> F[FAISS indexing]
-```
-
-Persistence will store identifiers, provenance, revisions and eventually search history. Indexing will publish derived artifacts against a specific collection revision. The [occurrence and embedding keys](FILE_INGESTION.md#identity-coordinates-and-reuse) let multiple source locations reuse the same text vector.
-
-Start locally with SQLite for metadata and files for rebuildable indexes. Keep original documents private. Test deletion and replacement against every derived artifact. Consider PostgreSQL if multiple writers, transactional contention or remote deployment justify a separate service.
-
-## Planned online retrieval
+## Workspace data flow
 
 ```mermaid
-flowchart LR
-    Q[User query] --> P[Query preprocessing]
-    P --> L[Lexical retrieval]
-    P --> S[Semantic retrieval]
-    L --> C[Candidate combination]
-    S --> C
-    C --> N[Score normalization] --> R[Hybrid ranking]
-    R --> A[Source attribution] --> O[API response]
+flowchart TD
+    C[Local HTTP client] --> A[Origin, admission and validation]
+    A --> W[Single workspace worker]
+    W --> S[Extract pages, tokenize and count candidate]
+    S --> T[Check version and totals inside BEGIN IMMEDIATE]
+    T --> DB[(SQLite sources and collection revision)]
+    DB -->|Commit| I[Invalidate snapshot]
+    DB -->|Ordered read transaction| P[Restore exact page strings and check identities]
+    P --> B[Current occurrences and BM25]
+    B --> M[Lazy MiniLM and vector matrix]
+    M --> E[Exact search and fusion]
+    M --> G[Optional standalone HNSW]
+    B --> R[Ranked citations]
+    E --> R
+    G --> R
+    R --> V[Confirm revision again]
+    V -->|Optional history transaction| DB
+    V --> C
 ```
 
-A future HTTP adapter can expose the Python library. Keep each occurrence ID, including children of one passage, with its own revision and source coordinates. Compare future candidate selection against the exact baseline and evaluate on held-out labels.
+The [HTTP adapter](../backend/app/api/v1/workspace.py) admits one workspace request at a time, before consuming a body. A canceled request can leave a running native call. The executor tracks that call until completion and rejects overlap. File preview and save share the bounded upload semaphore. One thread handles SQLite, extraction, model initialization, inference and HNSW configuration plus search. Health bypasses admission. The [launcher](../scripts/workspace.sh) selects one OpenMP runtime before native imports. Lifespan owns shutdown.
 
-## Resource plan
+### Durable data
 
-On an 8 GB machine, load a CPU model lazily, encode bounded batches and persist compact normalized float32 vectors. Key caches by content, chunking version and model revision. Reuse unchanged passages and publish compatible index revisions together. Keep model startup and indexing outside warm-query timings. Measure resident memory, recall and latency before substituting HNSW for exact search. Multiple web workers can duplicate model and index memory. Separate indexing workers or serving infrastructure only when measurements justify them.
+[Storage](../backend/app/workspace/storage.py) opens a connection per transaction, enables foreign keys and secure deletion, waits up to 250 ms for SQLite locks, and rolls back unfinished work before closing. Schema identity uses application ID `0x56534545` and `user_version`. Startup applies ordered migrations in one transaction, checks integrity and foreign keys, and refuses foreign, unreadable and newer databases. Normal operations use read/write mode without create.
+
+| Table | Identity and responsibility |
+| --- | --- |
+| collection | Singleton revision shared by all documents. Each committed create, replace or delete increments it once. |
+| documents | Stable UUID, creation sequence, resource version, character and occurrence totals, validated JSON metadata. Includes raw SHA-256 revision, extraction limits, page summaries, warnings, chunk and window settings. |
+| pages | Composite primary key on document ID and physical number. Verbatim extracted text. Foreign key cascades on deletion. |
+| history | Independent increasing ID, UTC time, collection revision, request and returned counts. Version 2 adds this table to the version 1 source schema. |
+
+The [source adapter](../backend/app/workspace/sources.py) assigns identity before ingestion and preserves the distinction between raw file hashes and extracted page hashes. It verifies page order, text hashes, processing policy, warnings, passage counts and final occurrence totals on reconstruction. Metadata-only replacement advances the resource version. Stable content identifiers alone cannot validate an edit or authorize an old citation.
+
+### Search consistency and cost
+
+The [workspace service](../backend/app/workspace/service.py) reads one committed set of sources, releases the read transaction, then builds a revision-bound snapshot. It rechecks the revision after building and before returning. Saving history checks again inside its write transaction. Errors during reconstruction or indexing fail closed. A committed delete remains effective even if the next model call fails.
+
+The tokenizer, encoder and retrieval code stay fixed for the process lifetime. A source change drops the entire snapshot. The next search regenerates occurrences and BM25. A neural search additionally batches distinct inputs in groups of eight. Exact and graph indexes share those encodings, with separate native storage. At 8,192 rows a 384-dimensional float32 matrix is 12 MiB before FAISS copies, graph links, Python metadata, temporary arrays and model memory. The workspace persists no vector cache. This trades rebuild cost for one authoritative recovery path. See [operations](WORKSPACE.md) and [measurements](PROGRESS.md).

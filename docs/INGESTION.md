@@ -59,13 +59,13 @@ The identifier function hashes the UTF-8 encoding of a compact JSON array with n
 - **Passage** — Hash `[document_id, revision, config.version, ordinal, normalized_start, normalized_end]` and prefix with `psg_`. Identical passages at different positions remain distinct. Changing configuration invalidates derived IDs even if the boundaries happen to agree.
 - **Implications** — Different explicit IDs keep identical text separate. A stable key survives a content edit. For an anonymous submission, changing the title or raw text produces a new identity. Anonymous sources with identical titles and text on the same page cannot be distinguished. Supply a key when provenance matters.
 
-Future storage candidates include the original revision, title, source key, reference, page, processing version, passage IDs and spans. Counts and normalized text can be derived. Passage text may be cached for retrieval. No storage layer exists yet.
+The [workspace](WORKSPACE.md) retains verbatim pages, raw revisions, metadata, counts and processing settings. It regenerates normalized text, spans and passages from those pages.
 
 ### Collections
 
 `ingest_collection(sources, config)` returns one entry per submission, in order, under one configuration. The first document ID is `accepted`. Another revision under that ID is `new_revision` and receives a complete result. A repeated ID and revision is a `duplicate`. The entry keeps its own source metadata, returns no second result and points to the first matching zero-based index via `duplicate_of`. This applies even when an explicit ID has an updated title or reference. Use distinct keys for distinct sources.
 
-Duplicate tracking ends when the call returns. Failure raises an exception before the caller receives any partial collection. The API processes just one source and never shares a duplicate registry across requests.
+Duplicate tracking ends when the call returns. Failure raises an exception before the caller receives any partial collection. The preview API processes just one source and never shares a duplicate registry across requests.
 
 ## Normalization and coordinates
 
@@ -85,7 +85,7 @@ The default maximum is 600 code points and overlap is **at most 100**. A window 
 
 Each window must include at least one new non-whitespace character. Advance the next start by at least one position, trim whitespace and shorten overlap to avoid partial words or make room for fresh content. Separators between spans can be omitted. The engine checks passage count and emitted text size while generating, before returning any result.
 
-Sentence boundaries are heuristic. Abbreviations, quotations and scripts without whitespace can defeat the heuristic. A hard cut can separate a combining sequence. Character counts cannot guarantee a model's token budget. A later tokenizer-aware strategy must check actual encoded lengths, reserve special tokens, map boundaries to the original text and use a new processing version before indexing.
+Sentence boundaries are heuristic. Abbreviations, quotations and scripts without whitespace can defeat the heuristic. A hard cut can separate a combining sequence. Character counts cannot guarantee a model's token budget. The [retrieval layer](RETRIEVAL.md) checks actual encoded lengths, reserves special tokens and maps any child windows back to the original text before indexing.
 
 ## Preview API
 

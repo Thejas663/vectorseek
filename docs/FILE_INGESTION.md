@@ -1,6 +1,6 @@
 # File preview · Phase 02B
 
-Preview one document through Python, the CLI or `POST /api/v1/ingestion/preview-file`. All three use the same extraction and [plain-text passage engine](INGESTION.md). The caller keeps the original. The preview API provides no search, storage, OCR or upload workspace. For the separate local search CLI, see [Retrieval](RETRIEVAL.md).
+Preview one document through Python, the CLI or `POST /api/v1/ingestion/preview-file`. All three use the same extraction and [plain-text passage engine](INGESTION.md). The caller keeps the original. The preview API provides no search, storage, OCR or upload workspace. See [Retrieval](RETRIEVAL.md) for the CLI or [Workspace](WORKSPACE.md) for explicit save and search operations.
 
 ## Run it locally
 
@@ -81,7 +81,7 @@ The [shared identifier function](../backend/app/ingestion/documents.py) hashes a
 
 Identical input and settings produce identical results. A rename changes only display metadata. With a stable key, changing one page changes the raw revision on every record and changes passage IDs only where page text or position changed. Metadata-only PDF edits keep page text and passage IDs. Without a key, any byte edit changes the parent identity. Identical paragraphs on different pages, under different keys or at different positions remain distinguishable.
 
-For future indexes use `(file_id, file_revision, extractor_version, passage_id)` as the occurrence key. A new parser version creates a new extraction context even if every character is unchanged. A different chunking policy changes the passage ID. Key reusable embeddings by exact passage input text digest plus model revision, tokenizer, preprocessing and truncation policy. Separate occurrence records can share the same vector. No index or cache is built here.
+Retrieval keys each occurrence by file ID, file revision, extractor version and child or parent passage ID. A new parser version creates a new extraction context even if every character is unchanged. A different chunking policy changes the passage ID. Key reusable embeddings by exact passage input text digest plus model revision, tokenizer, preprocessing and truncation policy. Separate occurrence records can share the same vector. No index or cache is built here.
 
 Offsets are **zero-based, half-open Unicode code-point spans within one page**. PDF coordinates refer to the extractor string. They have no direct relation to PDF byte positions, pixels or bounding boxes. For TXT and Markdown they refer to the exact decoded string including a leading BOM. For JavaScript use code-point iteration instead of direct UTF-16 indexing. The preview returns each source string once, alongside passages and counts. Recover the normalized page with the same engine.
 

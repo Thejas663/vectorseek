@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 01 through 05 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md), [three local rankings](RETRIEVAL.md) and the [HNSW comparison](ANN_BENCHMARK.md). Preserve the development labels and reserve an unseen evaluation set for Phase 09.
+Phases 01 through 06 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md), [three local rankings](RETRIEVAL.md), the [HNSW comparison](ANN_BENCHMARK.md) and the [local API](WORKSPACE.md). Preserve the development labels and reserve an unseen evaluation set for Phase 09.
 
 | Phase | Scope | Completion criteria |
 | --- | --- | --- |

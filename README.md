@@ -4,7 +4,7 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 05 complete · Exact and approximate local search** — Search 12 coaching notes or one local PDF, TXT or Markdown file. The Python library and CLI compare BM25, MiniLM cosine and a weighted blend. Semantic queries can opt into FAISS HNSW. The web example remains hand-authored.
+**Phase 06 complete · Local search API and SQLite persistence.** Save trusted notes and files, search them, open the exact cited page and recover the same evidence after a restart. The Python library and CLI remain available. The web example remains hand-authored.
 
 ## Try a real search
 
@@ -18,7 +18,13 @@ backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements
 ./scripts/demo-search.sh --evaluate --compare --json
 ```
 
-The yorker passage ranked first by cosine and in the 50/50 blend. Across 15 frozen development questions, blending increased top-three hits from 10 to 11 but reduced first-place hits from 8 to 6. Semantic search remains the default. See [Retrieval](docs/RETRIEVAL.md) for all ranks, calculations, file mode, Python usage and timings. The API and previews work without search dependencies.
+The yorker passage ranked first by cosine and in the 50/50 blend. Across 15 frozen development questions, blending increased top-three hits from 10 to 11 but reduced first-place hits from 8 to 6. Semantic search remains the default. See [Retrieval](docs/RETRIEVAL.md) for all ranks, calculations, file mode, Python usage and timings. The default preview workflow works without search dependencies.
+
+## Run the workspace API
+
+After the search setup above, run `./scripts/check-workspace.sh` for a disposable demonstration. It saves a note and a three-page PDF, verifies real server restarts, exercises rollback and deletion, then compares HTTP retrieval with the frozen CLI baseline in a separate database.
+
+Use `./scripts/workspace.sh` to start your own single-user collection. Open [workspace Swagger](http://127.0.0.1:8010/docs) and follow the [API walkthrough](docs/WORKSPACE.md). The default database is `backend/data/workspace.sqlite3`. It starts empty. History is opt-in. Local plaintext storage and PDF parsing require trusted inputs. Keep this server on loopback.
 
 ### When does the graph help?
 
@@ -34,7 +40,7 @@ On 8,192 **synthetic** passages, graph B at search breadth 64 reduced native loo
 
 After setup, run `./scripts/demo-file-ingestion.sh --sample`. It creates a three-page cricket drill in memory, reports a diagram on page 2 and reconstructs passages on pages 1 and 3. Use `./scripts/demo-file-ingestion.sh --file "backend/private/Practice notes.pdf"` for a local document. Add `--json` only to print the complete extracted text.
 
-In [Swagger UI](http://127.0.0.1:8000/docs), open **POST /api/v1/ingestion/preview-file** and choose **Try it out** to select a file. Use trusted local documents up to 5 MiB and 30 pages. There is no OCR or persistent upload library. See [File ingestion](docs/FILE_INGESTION.md) for curl examples, provenance, limits and timings.
+In [Swagger UI](http://127.0.0.1:8000/docs), open **POST /api/v1/ingestion/preview-file** and choose **Try it out** to select a file. Use trusted local documents up to 5 MiB and 30 pages. Preview never saves documents. OCR is unavailable. See [File ingestion](docs/FILE_INGESTION.md) for curl examples, provenance, limits and timings.
 
 ## Process original coaching notes
 
@@ -79,7 +85,8 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
 | `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
 | `backend/app/retrieval`, `backend/search_tests` | BM25, CPU embeddings, flat and HNSW search, hybrid explanations, cache and numerical checks | Python, Sentence Transformers, PyTorch, FAISS CPU, NumPy |
-| `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
+| `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview, workspace routes and OpenAPI | FastAPI, Pydantic, Uvicorn |
+| `backend/app/workspace` | Document versions, migrations, page reconstruction, in-memory indexes and opt-in history | Python sqlite3, Pydantic |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
 
@@ -87,7 +94,7 @@ The browser calls FastAPI directly. Health checks run on load and on request. Th
 
 ## Where the project is headed
 
-Persistence, a query API, an interactive search workspace and evaluation on unseen questions remain future work.
+The interactive search website and evaluation on unseen questions remain future work.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

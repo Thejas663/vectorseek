@@ -1,6 +1,6 @@
 # Local retrieval · Phase 05
 
-Search the 12 original cricket notes or one trusted local file. Results are ranked source excerpts. The CLI and Python library run independently of the preview API. There is no search route, hosted inference, public document service or generated answer.
+Search the 12 original cricket notes or one trusted local file. Results are ranked source excerpts. The CLI and Python library run independently of the preview API. The [local workspace](WORKSPACE.md) reuses these rankers over explicitly saved SQLite sources. Inference is local. Results contain original evidence.
 
 ## Reproduce the demo
 

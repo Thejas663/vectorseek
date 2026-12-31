@@ -1,5 +1,85 @@
 # Engineering progress
 
+## Phase 06 complete · Local search API and SQLite
+
+Verified on an 8 GB Apple M3, macOS 27.2.1 arm64, Python 3.12.16 and FAISS CPU 1.16.1. The [workspace guide](WORKSPACE.md) covers setup and recovery. The starting commit was `ca4d329`. The baseline was 161 lightweight, 77 optional search and 8 browser tests. The 12 files and question fixture stayed unchanged. Fixture SHA-256 is `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `./scripts/check.sh` | Dependencies, Ruff, ESLint, strict types, Next.js production build, 206 lightweight and 8 Playwright tests passed. The same 206 passed in a separate development-only install without ML packages. |
+| `./scripts/check-search.sh` | 81 passed. The real aggregate quota accepted 8,192 occurrences and rejected the next one. All suites combined gave 295 passed, 0 failed, 0 skipped, 0 blocked. |
+| Regression commands | Both ingestion demos reconstructed evidence. The CLI comparison matched the full baseline evaluation. Independent float64 cosine error was at most 1.04 × 10⁻⁷ over 225 pairs. Phase 05 smoke completed on 256 synthetic rows. Local file and bundled HNSW queries passed. |
+| Real services | Discovery, health, Swagger HTML, OpenAPI, text and PDF previews and the landing page passed. Headless Chrome 159 received three allowed preflights (200) and a rejected one (400). It read both version ETags. Denied JSON and simple multipart writes left state unchanged. |
+| `./scripts/check-workspace.sh` | Passed with isolated data, OS-assigned ports, real inference and three process restarts. A test-only missing-model path initially leaked into the isolated encoder import. Restoring both module bindings fixed the test. The complete rerun passed. |
+
+The demo verified 12 ranked hits before and after the first restart, with identical IDs, source slices, revisions and scores (maximum absolute change 0). Physical pages 1 and 3 kept distinct citations. The textless page 2 had no hit. Replacing velvetcrease with ambercrease retained the ID, advanced the version and removed the old lexical match. A stale edit returned 412 and a stale page returned 409. The PDF disappeared from every mode before and after restart. Repeated deletion returned 404. Deleting an identical copy preserved the original’s citation. History stayed empty by default, capped at 50 on opt-in, supported pagination and individual removal, and stayed empty after clear and restart.
+
+SQLite tests covered creation, repeated startup, migration with existing data, refusal of newer or damaged databases, rollback and page cascades. A real held writer returned 503 in 323.15 ms over HTTP with SQLite timeout set to 250 ms. Injected page insertion failure preserved the prior revision. A missing model returned 503 while lexical still worked. During the first successful neural build, competing search and edit requests returned 503 and health completed in 0.365 ms. A different connection committed during a delayed build. The obsolete build returned `REVISION_CHANGED`. An injected build error after another committed deletion left revision 5 readable and unindexed. Retrying reconstructed only the survivor.
+
+### HTTP parity
+
+A separate temporary database received exactly the 12 original files by multipart with their original names and bytes. The labels were evaluated outside the service. All 671 returned hits matched the CLI engine by filename, raw revision, physical page, full evidence interval and excerpt, with maximum absolute score difference 0. Each target rank matched the CLI evaluation. No ordering differences occurred on Q01–Q15. HNSW at breadth 32 recovered all three exact neighbors on each question (45/45). The [larger synthetic results](ANN_BENCHMARK.md) still favor an exact default.
+
+| Ranking | Hit@1 | Hit@3 | Full MRR | Target ranks for Q01 through Q15 in order |
+| --- | ---: | ---: | ---: | --- |
+| BM25 | 4/15 | 6/15 | 0.422487 | 3, 5, 4, 7, 1, 6, 1, 5, 1, 1, 5, 9, 5, 5, 3 |
+| Exact semantic | 8/15 | 10/15 | 0.636349 | 5, 7, 1, 1, 1, 7, 1, 3, 1, 1, 12, 7, 2, 1, 1 |
+| Hybrid α = 0.50 | 6/15 | 11/15 | 0.561376 | 3, 6, 1, 1, 1, 7, 1, 3, 1, 1, 9, 6, 3, 3, 2 |
+
+### Worked Q04 citation
+
+The [example search](WORKSPACE.md#search) gave the following first entry of `rankings.semantic` at collection revision 12, with the optional explanation omitted here. IDs belong to that disposable run. The annotated sentence at [44, 116) lies wholly within [0, 423). Fetch page 1 with `?version=1` and use the returned page text to verify the entire excerpt. The same passage ranked seventh by BM25 and first in the blend.
+
+```json
+{
+  "rank": 1,
+  "score": 0.6525832414627075,
+  "score_type": "cosine",
+  "evidence": {
+    "document_id": "5532d99c3cc54013a4fbf955bab14046",
+    "version": 1,
+    "title": "03-facing-yorkers.txt",
+    "filename": "03-facing-yorkers.txt",
+    "file_id": "file_fc1194523eeee9ccb2d52f5f86a75545e3f1e9cfce7656a9158b02c2cd0097a0",
+    "file_revision": "6520ea0c3093da42e18ce23e87f067e49ff301e5aab5c05462d2527cfcc2859f",
+    "page_id": "doc_060793e90c9de3ee6c00f2c47bf34dae1a1637e69ab2d9b6901d3d1f8f0198e5",
+    "page_number": 1,
+    "page_text_revision": "6520ea0c3093da42e18ce23e87f067e49ff301e5aab5c05462d2527cfcc2859f",
+    "extractor_version": "utf8-verbatim-v1",
+    "processing_version": "char-v1:600:100",
+    "passage_id": "psg_5ae6aebfc18f85db10b5d720d6f6f599030e9f7117af2a718c7c5773a2b67af6",
+    "child_id": null,
+    "occurrence_id": "occ_66aa81d0a627133f069c15e38adc158c15119234b4b704ec9ffceba2915b62ca",
+    "source_start": 0,
+    "source_end": 423,
+    "normalized_start": 0,
+    "normalized_end": 423,
+    "excerpt": "A yorker reaches the ground near your feet. Keep the bat lift compact and bring the blade down beside the front pad. First protect the base of the stumps. If the ball squeezes into a gap, call early and run.\n\nMark a small landing area with chalk for a throwdown drill. Mix full tosses with balls that dip into the marked area. A low full toss gives you room to drive, while a true yorker calls for a quick, short downswing."
+  }
+}
+```
+
+### Timing and memory
+
+One local run of the live check. The 15-passage server reached HTTP health in 237.33 ms from process launch. After the uploads, the first exact semantic request took 2,537.43 ms including snapshot preparation (4.52 ms), native imports, model verification and initialization (2,433.08 ms) and index construction (93.92 ms including 91.67 ms for document encoding). This was a cold process with local files. OS caches were uncontrolled.
+
+One warmup pass then five measured passes over the 15 questions used a single keep-alive HTTPX2 client, exact semantic k = 3, no history or explanations. Times use a monotonic clock and inclusive interpolated percentiles. The query count rose from 1 to 91 including warmup. One encoder, one snapshot, two document batches, one vector build and one exact build throughout. Later graph requests added one graph and reused the same encodings. Serving and restarted processes reported one OpenMP runtime and one thread each.
+
+| Stage | Samples | Median ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| Search HTTP including request and response JSON | 75 | 3.908 | 4.218 |
+| Query embedding | 75 | 2.893 | 3.067 |
+| Exact lookup with validation and mapping | 75 | 0.061 | 0.076 |
+| Server ranking including embedding and hit construction | 75 | 2.997 | 3.186 |
+| Index rebuild work | 75 | 0.000 | 0.000 |
+| Separate health HTTP control | 75 | 0.273 | 0.327 |
+
+Stages overlap. The health control includes loopback transport, client and framework overhead. Pure network time was not isolated. Serving PID RSS samples from `ps` were 80.20 MiB before encoder load, 550.50 MiB after warm exact queries and 538.77 MiB after comparison and graph checks. These snapshots fluctuate and cannot establish peak memory or incremental graph cost.
+
+In the separate note and PDF demo, single HTTP requests took 1.67 ms to save the note, 3.05 ms to save the PDF, 1.70 ms to replace the note and 0.86 ms to delete the PDF. These include validation, extraction as applicable and commit. Index reconstruction is deferred. The three subsequent launches reached health in 231.75, 235.59 and 225.61 ms. The first semantic request after restart took 2,436.53 ms including lazy reconstruction.
+
 ## Phase 05 complete · Opt-in HNSW
 
 Started from reviewed `8674730`. The saved baseline passed 158 backend, 49 search and 8 Playwright tests. The 12 notes, label fixture, exact semantic ranks, BM25 and hybrid results remained unchanged. After implementation the entire Phase 04 evaluation object matched the original.

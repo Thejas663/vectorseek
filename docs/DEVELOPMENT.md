@@ -37,6 +37,8 @@ export PLAYWRIGHT_CHANNEL=chromium
 
 The default development lock and `./scripts/check.sh` have no ML requirement. The optional `backend/requirements-search.txt` includes that same lock plus the CPU stack for macOS arm64 and Python 3.12. See [Retrieval](RETRIEVAL.md) for setup, local documents and first-run downloads. Use `./scripts/check-search.sh` for the additional offline numerical and real-model tests. Missing model files fail that command.
 
+For the [opt-in SQLite API](WORKSPACE.md), run `./scripts/workspace.sh` after the same search setup. The workspace uses port 8010 by default. Use `./scripts/check-workspace.sh` for the offline HTTP demonstration with isolated data and real restarts. The combined development launcher explicitly disables workspace mode so reload cannot initialize a second model or create a database.
+
 For ad hoc Python sessions on macOS, use `bash -c 'source scripts/search-env.sh && exec "$python" -P'`. The launcher selects one OpenMP library before Python imports PyTorch, FAISS or scikit-learn. If a native initialization fails, verify the pinned environment and the launcher settings. Keep duplicate runtime initialization disabled.
 
 ## Run and stop
