@@ -1,8 +1,8 @@
 # VectorSeek architecture
 
-## Through Phase 03 · Implemented
+## Through Phase 04 · Implemented
 
-The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds an exact in-memory index for real semantic ranking.
+The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds in-memory indexes for exact semantic, lexical and hybrid ranking.
 
 ```mermaid
 flowchart LR
@@ -42,7 +42,7 @@ flowchart LR
 
 The POST previews accept JSON at `/api/v1/ingestion/preview` and multipart at `/api/v1/ingestion/preview-file`. Explicit origins permit GET and POST, with preflight handled by CORS middleware.
 
-## Local semantic retrieval
+## Local retrieval
 
 ```mermaid
 flowchart LR
@@ -57,11 +57,17 @@ flowchart LR
     R --> N[NumPy cosine reference]
     Q[Query] --> E[Same CPU encoder] --> F
     E --> N
-    F --> H[Ranked excerpts]
+    T --> B[BM25 postings per occurrence]
+    Q -->|Distinct terms| B
+    F --> J[Join full scores by occurrence ID]
+    B --> J
+    J --> H[Three rankings with explanations]
     A --> H
 ```
 
-See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and local measurements. Neither Next.js nor FastAPI imports the encoder. No query service or persistent search index is running.
+`prepare` reconstructs each final record from the page and token budget. `Search.build` constructs FAISS once. `CompareSearch` builds BM25 on those exact records. The lexical-only CLI takes a shorter path through a verified standalone tokenizer and BM25. It never loads the encoder or accesses the vector cache. Neither Next.js nor FastAPI imports the search stack.
+
+`Channels` checks raw hits against the complete record tuple before calculating query-relative scores. Evaluation and interactive explanations use the same ordering. Each comparison performs one query embedding, one full FAISS scan and one lexical lookup. Different weights reuse those values. The independent reference scorer lives under tests. See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and measurements.
 
 ## Planned indexing and persistence
 
@@ -72,7 +78,7 @@ flowchart LR
     C --> G[Embedding generation] --> F[FAISS indexing]
 ```
 
-Lexical indexing and embedding generation will consume the same versioned passages independently. Persistence will store identifiers, provenance, revisions and eventually search history. Indexing will publish derived artifacts against a specific collection revision. The [occurrence and embedding keys](FILE_INGESTION.md#identity-coordinates-and-reuse) let multiple source locations reuse the same text vector.
+Persistence will store identifiers, provenance, revisions and eventually search history. Indexing will publish derived artifacts against a specific collection revision. The [occurrence and embedding keys](FILE_INGESTION.md#identity-coordinates-and-reuse) let multiple source locations reuse the same text vector.
 
 Start locally with SQLite for metadata and files for rebuildable indexes. Keep original documents private. Test deletion and replacement against every derived artifact. Consider PostgreSQL if multiple writers, transactional contention or remote deployment justify a separate service.
 
@@ -89,7 +95,7 @@ flowchart LR
     R --> A[Source attribution] --> O[API response]
 ```
 
-Retrieval will expose pure Python interfaces to the HTTP layer and evaluation harness. Combine candidates by stable passage ID. Preserve raw BM25 and similarity values for explanations, define behavior for missing or tied scores and test the lexical and semantic weight extremes. Return passage text and source coordinates alongside contributions. Evaluation will compare against held-out relevance labels and an exact vector baseline.
+A future HTTP adapter can expose the Python library. Keep each occurrence ID, including children of one passage, with its own revision and source coordinates. Compare future candidate selection against the exact baseline and evaluate on held-out labels.
 
 ## Resource plan
 

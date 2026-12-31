@@ -1,4 +1,4 @@
-# Local exact semantic retrieval · Phase 03
+# Local lexical, semantic and hybrid retrieval · Phase 04
 
 Search the 12 original cricket notes or one trusted local file. Results are ranked source excerpts. The CLI and Python library run independently of the preview API. There is no search route, hosted inference, public document service or generated answer.
 
@@ -44,6 +44,121 @@ PY
 ```
 
 For files pass `file_pages(ingest_file(source_file))` to `Search.build`. Keep one encoder alive for multiple searches. The library defaults to no disk cache. Only opt in for public material. Page metadata and warning codes remain available in `engine.pages`.
+
+## Comparing three rankings
+
+Run from the repository root after setup. Omit all new flags for the original semantic output. `--mode semantic` selects the same scores in the new format. Choose `--mode` or `--compare`. A query may set a finite semantic weight from 0 to 1 for hybrid or comparison. Evaluation and benchmark use fixed settings.
+
+```sh
+./scripts/demo-search.sh --query "What should a wicketkeeper move first when collecting a delivery?" --compare --top-k 3 --explain
+./scripts/demo-search.sh --query "gloves before reaching" --mode lexical --top-k 3
+./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --mode hybrid --alpha 0.5 --explain --json
+./scripts/demo-search.sh --file "tmp/pdfs/Running drill.pdf" --query "When should we attempt a second run?" --compare --top-k 3
+./scripts/demo-search.sh --evaluate --compare --json
+./scripts/demo-search.sh --benchmark --compare --json
+```
+
+The terminal shows L, S and H ranks across all occurrences even for a small displayed top-k. A dash means unranked. Use `--top-k 15` to inspect Q11's target. `--json` includes full precision, `null` for absent ranks, original excerpts, normalized text, both span pairs, page identity, file revision, parent and child IDs. An endpoint's `score` is raw. The `sum` field always reports the weighted normalized calculation. These relative scores depend on the query and collection and have no probability interpretation.
+
+In the Python example above, reuse the built engine for a weight sweep.
+
+```python
+from app.retrieval.comparison import CompareSearch
+
+both = CompareSearch(engine)
+answer = both.score("When should I call?", verify=True)
+for alpha in (0, 0.25, 0.5, 0.75, 1):
+    print(alpha, [(h.record.occurrence_id, h.score) for h in answer.channels.rank(alpha)])
+```
+
+### What matches
+
+`BM25(records)` uses the standard library on prepared records. The lexical CLI also uses the pinned `tokenizers` package and checksums `tokenizer.json` and `sentence_bert_config.json` for identical windows and query limits. It performs zero neural forward passes and never opens the embedding cache. Tests check the standalone tokenizer against the loaded model on the corpus and a multilingual overflow case. Comparison and hybrid modes load both channels, including at the endpoints, to explain the scores.
+
+- Index only `Record.text`. Analyzer `nfc-casefold-alnum-v1` applies NFC, then case folding, then extracts contiguous Unicode letters and numbers. `36_24` yields `36` and `24`. Hyphens, apostrophes and marks that remain separate after composition and folding break runs. Contiguous letters in scripts without spaces can form one long term. This limits linguistic coverage. Never use transformed positions for citations.
+- Keep all terms. Sort distinct query terms once. No stemming, synonym expansion or cricket rules. Each posting maps an occurrence ID to its term frequency. Posting size gives document frequency. Count every occurrence in N, even those with zero terms. Without a posting the contribution is zero. An empty vocabulary cannot divide by zero. No analyzed terms and no matching postings have distinct messages.
+- For each matching term use natural logs, `k1 = 1.2` and `b = 0.75`. Compute `idf = log(1 + (N − df + 0.5)/(df + 0.5))` and `f = 1 − b + b × length / average_length`. Add `idf × tf × (k1 + 1) / (tf + k1 × f)` once. Only positive totals enter the lexical ranking.
+- Join complete results by occurrence ID. Reject duplicates, unknown rows, mismatched evidence, nonfinite scores and incomplete semantic coverage. Repeated text and overlapping children remain separate. Compute `L = BM25 / max(BM25)` and `S = (cosine − min(cosine)) / (max(cosine) − min(cosine))` across all rows. A zero denominator contributes zero. Equal positive lexical values all normalize to one. Preserve negative raw cosines.
+- For a mixed weight, sort all rows by `(1 − alpha) × L + alpha × S` descending, breaking exact ties by ascending occurrence ID. An absent lexical posting contributes zero. With no matches keep the semantic order. At 0 and 1 return the original lexical and semantic lists with their raw scores. Only then apply k. A test case places a passage fourth in both channels and first in the blend.
+
+### Phase 04 measurements
+
+Each question used one real query embedding, one FAISS scan and one lexical lookup for the entire sweep. All 15 original passages fit the model budget. The [frozen evidence rules](#independent-checks) and all labels are unchanged. Coverage tests the indexed spans before retrieval. Rank is the first full match. Missing evidence or an unranked target contributes zero to MRR and remains in the denominator.
+
+| Mode | Coverage | Hit@1 | Hit@3 | Full MRR |
+| --- | ---: | ---: | ---: | ---: |
+| Lexical | 15/15 | 4/15 | 6/15 | 0.422487 |
+| Semantic | 15/15 | 8/15 | 10/15 | 0.636349 |
+| Hybrid, fixed 0.50 | 15/15 | 6/15 | 11/15 | 0.561376 |
+
+| Question | Lexical | Semantic | Hybrid |
+| --- | ---: | ---: | ---: |
+| Q01 | 3 | 5 | 3 |
+| Q02 | 5 | 7 | 6 |
+| Q03 | 4 | 1 | 1 |
+| Q04 | 7 | 1 | 1 |
+| Q05 | 1 | 1 | 1 |
+| Q06 | 6 | 7 | 7 |
+| Q07 | 1 | 1 | 1 |
+| Q08 | 5 | 3 | 3 |
+| Q09 | 1 | 1 | 1 |
+| Q10 | 1 | 1 | 1 |
+| Q11 | 5 | 12 | 9 |
+| Q12 | 9 | 7 | 6 |
+| Q13 | 5 | 2 | 3 |
+| Q14 | 5 | 1 | 3 |
+| Q15 | 3 | 1 | 2 |
+
+The blend recovered **Q01** at the top-three cutoff and lost none. Its target matched seven words including *field*, *before* and *partner*, giving L = 0.737192 and S = 0.504462. **Q11** improved most by rank. **Q14** regressed most, from first to third. Its second-run drill matched *a*, *drill* and *for* for L = 0.389943 and S = 1. The chasing note matched *drill*, *runs*, *two* and *a*, scoring 0.820179 against the target's 0.694972. Q15 also lost first place, and Q13 fell one position. These movements explain why top-three success improved while reciprocal rank fell.
+
+| Semantic weight | Hit@1 | Hit@3 | Full MRR |
+| ---: | ---: | ---: | ---: |
+| 0 | 4/15 | 6/15 | 0.422487 |
+| 0.25 | 4/15 | 7/15 | 0.449683 |
+| **0.50** | **6/15** | **11/15** | **0.561376** |
+| 0.75 | 7/15 | 10/15 | 0.623362 |
+| 1 | 8/15 | 10/15 | 0.636349 |
+
+The primary weight was fixed before inference. The sensitivity table describes these 15 development questions only. Preserve unseen questions for Phase 09.
+
+### Two worked results
+
+**Q04, the yorker.** Page 1 of `03-facing-yorkers.txt` contains “Keep the bat lift compact and bring the blade down beside the front pad.” The whole record `[0, 423)` matched *a* (0.059228), *bat* (1.237560) and *with* (0.446407). BM25 was 1.743195, seventh. Dividing by 8.863896 gives L = 0.196662. The cosine 0.652583 was the maximum over [0.316165, 0.652583], giving S = 1. The blend is 0.098331 + 0.500000 = **0.598331**. The lexical winner scored the minimum cosine and finished second at 0.500000. The yorker stayed first.
+
+**Q11, the wicketkeeper.** Page 1 of `09-wicketkeeping.txt` contains “Move the feet towards the line before reaching with the gloves.” The whole record `[0, 415)` matched *a* (0.056257), *first* (0.897580) and *move* (1.263995). *First* occurs later in the drill. The body lacks *wicketkeeper*, *collecting* and *delivery*. The filename hints at the role but contributes nothing. BM25 was 2.217832, fifth, so L = 2.217832 / 5.942088 = 0.373241. Cosine was 0.364723, twelfth, so S = (0.364723 − 0.325048) / (0.562905 − 0.325048) ≈ 0.166801. Using full precision, 0.186620585 + 0.083400679 ≈ **0.270021**, ninth. The field-placement passage matched *delivery* and *move* and had the highest cosine. Its 0.804734 won. We can quantify the contribution without inferring why the network produced that cosine.
+
+The separate **gloves before reaching** query ranked the wicketkeeping record first in all modes. BM25 was 6.503096 from *gloves* 3.246820, *before* 0.897580 and *reaching* 2.358696. Cosine was 0.538270. This unscored example illustrates direct overlap. A query with no overlap produces an empty lexical list and leaves semantic order intact in a mixed ranking.
+
+### Numerical verification and cost
+
+`./scripts/check.sh` checks the hand examples and 98 tiny BM25 pairs, including zero rows. The exhaustive scorer scans words by Unicode category, recomputes frequencies and uses the algebraically equivalent `log((N + 1)/(df + 0.5))`. Maximum difference was 2.22 × 10⁻¹⁶. `./scripts/check-search.sh` verifies every frozen row with real embeddings and independently ranks arrays with NumPy.
+
+| Check | Count | Maximum absolute error | Tolerance |
+| --- | ---: | ---: | ---: |
+| BM25 against exhaustive scan | 225 | 3.55 × 10⁻¹⁵ | 1e-12 |
+| FAISS against direct float64 cosine | 225 | 1.04 × 10⁻⁷ | 1e-5 |
+| Mixed scores using exhaustive BM25 and raw FAISS | 675 | 2.22 × 10⁻¹⁶ | 1e-12 |
+| Weighted contributions and sums | 675 | 2.22 × 10⁻¹⁶ | 1e-12 |
+| Mixed scores using exhaustive BM25 and direct cosine | 675 | 3.58 × 10⁻⁷ | 1e-5 |
+
+All 75 full orders, 30 raw endpoint checks and 15 semantic top-three sets agreed. The CLI subprocess tests reconstruct scores from JSON and check private file searches leave the public cache untouched.
+
+Both PDF examples were prepared with the standalone and model tokenizers before inspecting ranks. Both retained page 2's warning and zero rows there. The repeated call kept independent identities on pages 1 and 3. The generated file has two records and hybrid returned pages 3 then 1. The original has four records. For the second-run query hybrid returned page 1 `[0, 585)` at 0.934230, page 3 `[0, 515)` at 0.570990 and page 3 `[415, 820)` at 0.436922. Only the third contains the repeated call. No results were inserted.
+
+The comparison benchmark ran on an Apple M3 with 8 GB RAM, Python 3.12.16, one CPU thread and 15 records. `/usr/bin/time -l ./scripts/demo-search.sh --benchmark --compare --json` reported 530,481,152 bytes maximum resident size. Runtime initialization was 3,938.463 ms including 167.483 ms model construction. In this warm-cache process preparation took 3.677 ms, validated document vectors 0.818 ms, FAISS construction 0.365 ms and BM25 construction 0.355 ms. All 15 vectors were reused with zero document calls. A separate temporary empty cache required two calls and 219.825 ms encoding. Its warm reload was byte-identical.
+
+| Warm path at k = 3 | Samples | Median ms | p95 ms | Query encoder calls including warmup |
+| --- | ---: | ---: | ---: | ---: |
+| Lexical alone, including budget check | 75 | 0.0522 | 0.0692 | 0 |
+| Semantic alone | 75 | 2.8829 | 3.0720 | 90 |
+| Hybrid alone | 75 | 2.9369 | 3.1873 | 90 |
+| Three rankings together | 75 | 3.1181 | 3.7626 | 90 |
+| ↳ Lexical lookup | 75 | 0.0470 | 0.0686 | — |
+| ↳ Query embedding | 75 | 2.9679 | 3.5333 | — |
+| ↳ FAISS, validation and mapping | 75 | 0.0593 | 0.0958 | — |
+| ↳ Join, normalization and fusion | 75 | 0.0347 | 0.0433 | — |
+
+Each path had its own full warmup pass and five measured passes through all 15 questions. Query processing is included. Indexing, formatting, disk output and reference calculations are excluded. The last four rows break down the shared run. Percentiles are independent. Model startup dominates short-lived commands, and full ranking requires work proportional to the collection plus sorting. These timings describe this small local workload only.
 
 ## What the model receives
 
@@ -94,6 +209,8 @@ The first result contains `[44, 116)`, “Keep the bat lift compact and bring th
 Both the generated sample and the original owner PDF were checked locally. Page 2 kept `NO_EXTRACTABLE_TEXT_ON_PAGE` and contributed zero vectors in each. The repeated call has independent occurrences on pages 1 and 3. The original had four rows and the repeated sentence at `[718, 756)` and `[735, 773)` respectively. For the second-run query its top three were page 3 `[0, 515)` at 0.424354, page 1 `[0, 585)` at 0.398903 and page 3 `[415, 820)` at 0.372046. Only one repeated-line occurrence made that top three. No hits were injected. The generated sample returned both of its two rows. Neither PDF is tracked.
 
 ## Cost and cache behavior
+
+The following Phase 03 semantic baseline used the original `--benchmark` command. For timings across modes, see [Phase 04 numerical verification and cost](#numerical-verification-and-cost).
 
 A fresh process on the 8 GB Apple Silicon Mac used Python 3.12.16, one worker, one OpenMP thread and one encoder. Runtime initialization took 4,473.789 ms including imports, weight verification and 173.767 ms constructing the model from local files. The OS file cache was left intact. `/usr/bin/time -l ./scripts/demo-search.sh --benchmark --json` reported 521,814,016 bytes maximum resident size for the whole process, including native libraries.
 

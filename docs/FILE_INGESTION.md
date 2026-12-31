@@ -1,6 +1,6 @@
 # File preview · Phase 02B
 
-Preview one document through Python, the CLI or `POST /api/v1/ingestion/preview-file`. All three use the same extraction and [plain-text passage engine](INGESTION.md). The caller keeps the original. The preview API provides no search, storage, OCR or upload workspace. For the separate Phase 03 CLI, see [Retrieval](RETRIEVAL.md).
+Preview one document through Python, the CLI or `POST /api/v1/ingestion/preview-file`. All three use the same extraction and [plain-text passage engine](INGESTION.md). The caller keeps the original. The preview API provides no search, storage, OCR or upload workspace. For the separate local search CLI, see [Retrieval](RETRIEVAL.md).
 
 ## Run it locally
 

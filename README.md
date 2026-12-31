@@ -4,7 +4,7 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 03 complete · Local exact semantic search** — Search 12 coaching notes or one local PDF, TXT or Markdown file using the Python library or CLI. Each match includes a cosine score and reconstructable source evidence. The web page still illustrates the planned hybrid experience.
+**Phase 04 complete · Compare three rankings locally** — Search 12 coaching notes or one local PDF, TXT or Markdown file. The Python library and CLI compare BM25, MiniLM cosine and a weighted blend. Inspect term contributions, rank changes and original source spans. The web example remains hand-authored.
 
 ## Try a real search
 
@@ -13,11 +13,12 @@ After creating the Python 3.12 environment below, install the optional search lo
 ```sh
 backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements-search.txt
 ./scripts/demo-search.sh --setup
-./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --top-k 3
-./scripts/demo-search.sh --evaluate --json
+./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --compare --top-k 3 --explain
+./scripts/demo-search.sh --query "gloves before reaching" --mode lexical
+./scripts/demo-search.sh --evaluate --compare --json
 ```
 
-The yorker passage ranked first at 0.652583. On the 15 frozen development questions, 8 targets ranked first and 10 were in the top three. See [Retrieval](docs/RETRIEVAL.md) for file mode, Python usage, all ranks, numerical verification and timings. The API and previews work without these dependencies.
+The yorker passage ranked first by cosine and in the 50/50 blend. Across 15 frozen development questions, blending increased top-three hits from 10 to 11 but reduced first-place hits from 8 to 6. Semantic search remains the default. See [Retrieval](docs/RETRIEVAL.md) for all ranks, calculations, file mode, Python usage and timings. The API and previews work without search dependencies.
 
 ## Preview a document
 
@@ -67,7 +68,7 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
 | `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
-| `backend/app/retrieval`, `backend/search_tests` | Optional CPU embeddings, exact ranking, cache and numerical checks | Sentence Transformers, PyTorch, FAISS CPU, NumPy |
+| `backend/app/retrieval`, `backend/search_tests` | BM25, optional CPU embeddings, exact ranking, hybrid explanations, cache and numerical checks | Python, Sentence Transformers, PyTorch, FAISS CPU, NumPy |
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
@@ -76,7 +77,7 @@ The browser calls FastAPI directly. Health checks run on load and on request. Th
 
 ## Where the project is headed
 
-Future milestones will compare BM25, MiniLM and hybrid results side by side, inspect supporting passages and show how semantic weight changes rank. The exact cosine results provide a baseline for later HNSW recall and latency measurements.
+The exact rankings provide a baseline for later approximate retrieval experiments. Persistence, a query API, an interactive search workspace and evaluation on unseen questions remain future work.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

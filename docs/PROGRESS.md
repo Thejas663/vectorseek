@@ -1,5 +1,20 @@
 # Engineering progress
 
+## Phase 04 complete · Local ranking comparison
+
+Started with a clean `efec595` checkout on the 8 GB Apple M3. The original 147 backend tests, 8 browser tests and 27 search tests passed before ranking changes. Phase 03 ranks, metrics and the fixture SHA-256 reproduced exactly. Dependencies, the model, the public corpus, expected evidence, passage policy and cache keys stayed fixed.
+
+| Check | Evidence |
+| --- | --- |
+| Relevance | Coverage 15/15 for every mode. Semantic Hit@3 was 10/15 and the fixed blend recovered Q01 for 11/15. Hit@1 fell from 8 to 6, and MRR fell from 0.636349 to 0.561376. [Ranks, weight sweep and worked examples](RETRIEVAL.md#phase-04-measurements) |
+| Arithmetic | 98 synthetic BM25 pairs, 225 frozen BM25 and cosine pairs each, 675 mixed scores, 75 full orders and 30 endpoint checks. All passed. [Errors and CPU timings](RETRIEVAL.md#numerical-verification-and-cost) |
+| Repeatability | Two offline comparison processes produced identical evaluations. Each reused 15 cached rows with 15 query calls and zero document calls. The original semantic evaluation stayed identical. The original benchmark retained cold, warm, edited and batch-size invalidation behavior. |
+| Attribution and privacy | Both tokenizers produced the same records on the coaching notes, oversized parent and both PDFs. The textless second page retained its warning. The CLI file runs left the public cache byte-for-byte unchanged. The lexical process loaded no encoder and opened no vector cache. |
+| Regression | `./scripts/check.sh` passed dependency, Ruff, ESLint, strict TypeScript and production build checks, 158 backend tests and 8 Playwright tests. `./scripts/check-search.sh` passed 49 additional checks. Combined total 215 passed, zero skipped. All 158 backend tests also passed with only the development requirements installed. |
+| Local smoke checks | Both ingestion demos, original and new search commands, frontend, discovery, health, docs, schema, JSON text and multipart PDF previews passed. The four API routes stayed unchanged. |
+
+Review tightened endpoint verification against the independent standalone lists, verified the legacy JSON shape at alpha 1 and exercised corrupt tokenizer rejection. The fixed blend remains an experiment. Semantic ranking remains the default. The next milestone is out of scope here.
+
 ## Phase 03 complete · Local exact semantic retrieval
 
 Verified on the 8 GB arm64 Mac with Python 3.12.16, starting at `a1ef059`. The optional Python library and CLI search public coaching notes or one trusted local file. The web example stays hand-authored. No search route or public upload service was added.
@@ -21,7 +36,7 @@ Verified on the 8 GB arm64 Mac with Python 3.12.16, starting at `a1ef059`. The o
 - **Attribution** — Reconstructed child source slices, checked repeated text on separate pages and verified that a quote crossing children counts as a miss. A cached text vector always receives current occurrence metadata.
 - **Resources** — Bounded CPU batches, separate cold-load and warm-query measurements, and a cache restricted to public notes by the CLI. See [cost and cache behavior](RETRIEVAL.md#cost-and-cache-behavior). PDF resource isolation and multilingual retrieval quality remain limitations.
 
-The curated questions remain development data. Phase 04 has not started.
+The curated questions remain development data.
 
 ## Phase 02 complete · Phase 02B file preview
 

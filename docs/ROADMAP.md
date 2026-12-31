@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 01 through 03 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md) and [local exact retrieval](RETRIEVAL.md). Phase 04 remains planned. Preserve the development labels and reserve an unseen evaluation set for Phase 09.
+Phases 01 through 04 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md) and [three local rankings](RETRIEVAL.md). Approximate retrieval remains planned. Preserve the development labels and reserve an unseen evaluation set for Phase 09.
 
 | Phase | Scope | Completion criteria |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Phases 01 through 03 are complete. [Verification evidence](PROGRESS.md) covers t
 | 02A | Plain-text ingestion | Validate, normalize and chunk text with deterministic IDs and reconstructable spans. Verify duplicate handling, bounded preview requests and the local demonstration. |
 | 02B | File and PDF extraction | Extract bounded file and page fixtures. Verify file revisions, page references and source spans through the existing text pipeline. Reject malformed, unsupported and empty files predictably. |
 | 03 | Exact semantic retrieval | Check token budgets, batch all-MiniLM-L6-v2 on CPU, normalize vectors, cache by text and model settings, and compare FAISS exact top-k against direct cosine calculations on a fixture. Preserve page attribution. |
-| 04 | Lexical and hybrid ranking | Test BM25 term matching, candidate deduplication, missing scores, normalization, ties and hybrid weight endpoints. Compare all three modes on the same coaching notes. |
+| 04 | Lexical and hybrid ranking | Independently check BM25 and full-collection fusion by occurrence ID, including missing scores, normalization, ties and raw endpoints. Measure all three modes on the same coaching notes. |
 | 05 | Approximate retrieval | Measure HNSW recall against the exact baseline over named parameter settings. Record build time, memory and warm-query latency separately. |
 | 06 | Search API and persistence | Publish typed search and document contracts. Verify SQLite restart recovery, search history, deletion and index consistency. |
 | 07 | Search workspace | Exercise document management, search controls and passage inspection with keyboard and phone layouts, including empty and failed states. |
