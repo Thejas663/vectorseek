@@ -33,6 +33,12 @@ Playwright runs one headless browser at a time. On macOS it uses an existing Goo
 export PLAYWRIGHT_CHANNEL=chromium
 ```
 
+## Optional local search
+
+The default development lock and `./scripts/check.sh` have no ML requirement. The optional `backend/requirements-search.txt` includes that same lock plus the CPU stack for macOS arm64 and Python 3.12. See [Retrieval](RETRIEVAL.md) for setup, local documents and first-run downloads. Use `./scripts/check-search.sh` for the additional offline numerical and real-model tests. Missing model files fail that command.
+
+For ad hoc Python sessions on macOS, use `bash -c 'source scripts/search-env.sh && exec "$python" -P'`. The launcher selects one OpenMP library before Python imports PyTorch, FAISS or scikit-learn. If a native initialization fails, verify the pinned environment and the launcher settings. Keep duplicate runtime initialization disabled.
+
 ## Run and stop
 
 `./scripts/dev.sh` starts Uvicorn with reload and Next.js in development mode. It picks the first free IPv4 loopback ports in 3000–3099 and 8000–8099. It sets the frontend API URL and backend allowlist for that pair, overriding those two settings for its children. Open the printed frontend address. Ctrl-C stops both process groups. A server exit stops its sibling. No packages are installed on startup.
@@ -101,6 +107,7 @@ Edit the relevant `.in` file and compile the runtime list first with uv 0.14.0 o
 cd backend
 ../.tools/bin/uv pip compile --generate-hashes requirements.in -o requirements.txt
 ../.tools/bin/uv pip compile --generate-hashes requirements-dev.in -o requirements-dev.txt
+../.tools/bin/uv pip compile --generate-hashes requirements-search.in -o requirements-search.txt
 ```
 
 Use `uv` directly if already installed. In `frontend`, use npm with exact versions and commit the matching lockfile. Review `npm audit` before deciding on remediation.

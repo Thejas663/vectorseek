@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 01 and both parts of Phase 02 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline and the [file preview](FILE_INGESTION.md). Phase 03 is next. Each later milestone needs evidence from this repository before it can be marked complete.
+Phases 01 through 03 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md) and [local exact retrieval](RETRIEVAL.md). Phase 04 remains planned. Preserve the development labels and reserve an unseen evaluation set for Phase 09.
 
 | Phase | Scope | Completion criteria |
 | --- | --- | --- |

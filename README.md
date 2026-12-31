@@ -4,7 +4,20 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 02 complete · Text and file ingestion** — Preview deterministic passages from plain text, PDFs with extractable text, UTF-8 TXT and Markdown. Every file passage links back to a page and its source offsets. Search, storage and evaluation are planned.
+**Phase 03 complete · Local exact semantic search** — Search 12 coaching notes or one local PDF, TXT or Markdown file using the Python library or CLI. Each match includes a cosine score and reconstructable source evidence. The web page still illustrates the planned hybrid experience.
+
+## Try a real search
+
+After creating the Python 3.12 environment below, install the optional search lock and download the pinned MiniLM model once. The verified target is macOS on Apple Silicon.
+
+```sh
+backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements-search.txt
+./scripts/demo-search.sh --setup
+./scripts/demo-search.sh --query "What should I do with my bat when a delivery lands right by my toes?" --top-k 3
+./scripts/demo-search.sh --evaluate --json
+```
+
+The yorker passage ranked first at 0.652583. On the 15 frozen development questions, 8 targets ranked first and 10 were in the top three. See [Retrieval](docs/RETRIEVAL.md) for file mode, Python usage, all ranks, numerical verification and timings. The API and previews work without these dependencies.
 
 ## Preview a document
 
@@ -54,15 +67,16 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
 | `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
 | `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
+| `backend/app/retrieval`, `backend/search_tests` | Optional CPU embeddings, exact ranking, cache and numerical checks | Sentence Transformers, PyTorch, FAISS CPU, NumPy |
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
 
-The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) separates the working ingestion pipeline from planned retrieval.
+The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) describes the separate preview and local retrieval paths.
 
 ## Where the project is headed
 
-The first retrieval milestone is a small local collection of cricket coaching notes. Compare BM25, MiniLM and hybrid results side by side, inspect supporting passages and see how semantic weight changes rank. Establish exact cosine retrieval before measuring HNSW recall and latency. Keep documents and derived indexes local.
+Future milestones will compare BM25, MiniLM and hybrid results side by side, inspect supporting passages and show how semantic weight changes rank. The exact cosine results provide a baseline for later HNSW recall and latency measurements.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

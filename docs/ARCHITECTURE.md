@@ -1,8 +1,8 @@
 # VectorSeek architecture
 
-## Through Phase 02 · Implemented
+## Through Phase 03 · Implemented
 
-The monorepo contains a Next.js web app, one modular FastAPI service and an independently callable Python ingestion package. The landing page compares hand-authored passages. Swagger and the CLI exercise text processing and file extraction. Nothing is indexed, stored or ranked.
+The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds an exact in-memory index for real semantic ranking.
 
 ```mermaid
 flowchart LR
@@ -41,6 +41,27 @@ flowchart LR
 | `/openapi.json` | Machine-readable service schema |
 
 The POST previews accept JSON at `/api/v1/ingestion/preview` and multipart at `/api/v1/ingestion/preview-file`. Explicit origins permit GET and POST, with preflight handled by CORS middleware.
+
+## Local semantic retrieval
+
+```mermaid
+flowchart LR
+    P[Phase 02 passages] --> T[Token budget and page spans]
+    T --> C[Unique input text]
+    C --> M[CPU MiniLM]
+    C -->|Bundled notes only| V[Verified vector cache]
+    M --> R[Vector per occurrence]
+    V --> R
+    T --> A[Ordered metadata]
+    R --> F[FAISS IndexFlatIP]
+    R --> N[NumPy cosine reference]
+    Q[Query] --> E[Same CPU encoder] --> F
+    E --> N
+    F --> H[Ranked excerpts]
+    A --> H
+```
+
+See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and local measurements. Neither Next.js nor FastAPI imports the encoder. No query service or persistent search index is running.
 
 ## Planned indexing and persistence
 

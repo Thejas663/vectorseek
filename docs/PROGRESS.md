@@ -1,5 +1,28 @@
 # Engineering progress
 
+## Phase 03 complete · Local exact semantic retrieval
+
+Verified on the 8 GB arm64 Mac with Python 3.12.16, starting at `a1ef059`. The optional Python library and CLI search public coaching notes or one trusted local file. The web example stays hand-authored. No search route or public upload service was added.
+
+| Check | Evidence |
+| --- | --- |
+| Frozen data | Verified the 8,045-byte JSON appendix against its source, all 12 original file digests and 15 exact quote spans. The corpus and expected answers are unchanged. |
+| Model | The pinned safetensors model loaded locally. A real forward pass contained both full token windows from a deliberately oversized passage. Query overflow failed explicitly. |
+| Relevance | Coverage 15/15, Hit@1 8/15, Hit@3 10/15 and MRR 0.636349. The yorker note ranked first. See [all ranks and an inspected failure](RETRIEVAL.md#development-results). |
+| Numerics | Compared 225 row scores with independent direct cosine. Maximum absolute error 1.03914 × 10⁻⁷. All 15 top-three sets agreed. |
+| Real files | Verified the generated sample and the original owner PDF found alongside the Phase 03 brief. Physical pages 1 and 3 kept separate occurrences. Page 2 contributed no vector. File mode left the public cache unchanged. |
+| Repeatability | Clean Git archive, separate hash-verified installs, public model setup, then identical cold and warm evaluations. The second process made no document encoder calls. All three locks recompiled identically. |
+| Regression | `./scripts/check.sh` passed dependency checks, Ruff, 147 backend tests, ESLint, strict TypeScript, production build and all 8 Playwright tests. Both original demos and live health, discovery, schema, Swagger and preview endpoints passed. |
+| Retrieval | `./scripts/check-search.sh` passed 27 additional tests. The real-model tests blocked Python socket connections. Combined total 182 passed, zero skipped. |
+
+### Review findings
+
+- **Runtime** — Exercising FAISS before the first PyTorch import exposed duplicate OpenMP initialization. The macOS launchers now resolve one shared runtime and the integration suite checks it uses one thread.
+- **Attribution** — Reconstructed child source slices, checked repeated text on separate pages and verified that a quote crossing children counts as a miss. A cached text vector always receives current occurrence metadata.
+- **Resources** — Bounded CPU batches, separate cold-load and warm-query measurements, and a cache restricted to public notes by the CLI. See [cost and cache behavior](RETRIEVAL.md#cost-and-cache-behavior). PDF resource isolation and multilingual retrieval quality remain limitations.
+
+The curated questions remain development data. Phase 04 has not started.
+
 ## Phase 02 complete · Phase 02B file preview
 
 **Verified locally** on the 8 GB Apple Silicon Mac with Python 3.12.16, Node 26.13.1 and npm 11.20.0. The API and CLI extract PDF, TXT and Markdown into page-local passages. The landing page keeps the worked example and updates only its development label.
@@ -21,7 +44,7 @@
 - **API and privacy** — Swagger initially filled optional text fields with `string`. Explicit empty examples and omitted-value handling now preserve the same identity as curl. Parser diagnostics and validation failures omit submitted data.
 - **Maintenance** — The sample generator avoids tracked PDFs. The adapter uses Starlette multipart callbacks. Exercise spooling, truncated uploads and the complete Swagger workflow after framework upgrades.
 
-Phase 03 remains planned. Start with a small labeled passage set, tokenizer length checks and an exact cosine reference for later comparisons.
+Phase 02 established the passage and page contracts used by Phase 03.
 
 ## Phase 02A · Plain-text ingestion
 
