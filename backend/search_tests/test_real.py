@@ -1,6 +1,5 @@
 """Explicit offline integration suite. Missing packages or weights fail this run."""
 
-import socket
 import sys
 from unittest.mock import patch
 
@@ -10,19 +9,11 @@ from threadpoolctl import threadpool_info
 
 from app.ingestion import SourceDocument
 from app.ingestion.files import SourceFile, ingest_file
-from app.retrieval.encoder import MiniLM
 from app.retrieval.evidence import document_page, file_pages
 from app.retrieval.index import Search
 from examples.evaluate_search import evaluate
 from examples.file_samples import CALL, coaching_pdf
 from examples.search_corpus import cricket_pages, questions
-
-
-@pytest.fixture(scope="module")
-def model():
-    # Even the initial load must work without Python socket connections.
-    with patch.object(socket.socket, "connect", side_effect=AssertionError("Unexpected network")):
-        yield MiniLM()
 
 
 def test_genuine_corpus_inference_and_cache(model, tmp_path):

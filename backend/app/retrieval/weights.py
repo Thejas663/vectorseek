@@ -6,6 +6,8 @@ import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from .evidence import Budget, Tokens
+
 MANIFEST = json.loads(Path(__file__).with_name("minilm.json").read_bytes())
 BACKEND = Path(__file__).resolve().parents[2]
 DIRECTORY = BACKEND / "models" / "minilm" / MANIFEST["revision"]
@@ -16,6 +18,31 @@ def _matches(path: Path, expected: str) -> bool:
         return False
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+
+def tokenizer_budget() -> Budget:
+    """Use just the pinned WordPiece files for lexical-only child boundaries."""
+    from tokenizers import Tokenizer
+
+    for name in ("tokenizer.json", "sentence_bert_config.json"):
+        if not _matches(DIRECTORY / name, MANIFEST["sha256"][name]):
+            raise ValueError(f"Missing or invalid {name}. Run ./scripts/demo-search.sh --setup.")
+    limit = json.loads((DIRECTORY / "sentence_bert_config.json").read_bytes())["max_seq_length"]
+    tokenizer = Tokenizer.from_file(str(DIRECTORY / "tokenizer.json"))
+    tokenizer.no_truncation()
+    tokenizer.no_padding()
+    unknown = tokenizer.token_to_id("[UNK]")
+
+    def tokenize(text: str) -> Tokens:
+        encoded = tokenizer.encode(text, add_special_tokens=True)
+        offsets = tuple(
+            offset
+            for offset, special in zip(encoded.offsets, encoded.special_tokens_mask, strict=True)
+            if not special
+        )
+        return Tokens(len(encoded.ids), offsets, encoded.ids.count(unknown))
+
+    return Budget(tokenize, limit)
 
 
 def verify_model(*, download: bool = False) -> None:

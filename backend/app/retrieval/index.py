@@ -1,27 +1,17 @@
 """Exact small-corpus search and an independent full-row cosine check."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from time import perf_counter
 
 import faiss
 import numpy as np
 
 from .encoder import DIMENSION, MiniLM
-from .evidence import Page, Record, prepare
+from .evidence import Hit, Page, Record, check_k, prepare
 from .vectors import BuildStats, document_vectors, validate
 
 TOLERANCE = 1e-5
-
-
-@dataclass(frozen=True)
-class Hit:
-    record: Record
-    score: float
-
-
-def check_k(k: int) -> None:
-    if type(k) is not int or k < 1:
-        raise ValueError("top-k must be a positive integer.")
 
 
 class ExactIndex:
@@ -62,6 +52,10 @@ class ExactIndex:
         return self._rank(self._scores(query), k)
 
     def compare(self, query: np.ndarray, k: int = 3) -> dict:
+        return self.checked_ranking(query, k)[1]
+
+    def checked_ranking(self, query: np.ndarray, k: int = 3) -> tuple[list[Hit], dict]:
+        """Return every raw hit and check top-k membership from the same FAISS call."""
         check_k(k)
         actual = self._scores(query)
         # Explicit norms and float64 accumulation, independent of FAISS.
@@ -71,10 +65,10 @@ class ExactIndex:
         if error > TOLERANCE:
             raise ValueError(f"Cosine parity failed with maximum error {error}.")
 
-        def ids(scores: np.ndarray) -> set[str]:
-            return {hit.record.occurrence_id for hit in self._rank(scores, k)}
-
-        changed = ids(actual) ^ ids(reference)
+        ranking = self._rank(actual, len(actual))
+        changed = {h.record.occurrence_id for h in ranking[:k]} ^ {
+            h.record.occurrence_id for h in self._rank(reference, k)
+        }
         if changed:
             cutoff = sorted(reference, reverse=True)[k - 1]
             if any(
@@ -83,7 +77,7 @@ class ExactIndex:
                 if r.occurrence_id in changed
             ):
                 raise ValueError("FAISS membership differs outside cutoff tolerance.")
-        return {
+        return ranking, {
             "rows": len(actual),
             "max_abs_error": error,
             "top_k_equal": not changed,
@@ -97,14 +91,29 @@ class Search:
     encoder: MiniLM
     index: ExactIndex
     stats: BuildStats
+    build_ms: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def build(
         cls, pages: tuple[Page, ...], encoder: MiniLM, *, cache: Path | None = None
     ) -> "Search":
+        start = perf_counter()
         records = prepare(pages, encoder.budget)
+        prepared = perf_counter()
         vectors, stats = document_vectors(records, encoder, cache)
-        return cls(pages, encoder, ExactIndex(records, vectors), stats)
+        encoded = perf_counter()
+        index = ExactIndex(records, vectors)
+        return cls(
+            pages,
+            encoder,
+            index,
+            stats,
+            {
+                "prepare": (prepared - start) * 1000,
+                "document_vectors": (encoded - prepared) * 1000,
+                "faiss": (perf_counter() - encoded) * 1000,
+            },
+        )
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
         check_k(k)

@@ -74,18 +74,23 @@ class Tokens:
     unknown: int = 0
 
 
+def query_text(value: str) -> str:
+    if not isinstance(value, str) or len(value) > MAX_QUERY_CHARS:
+        raise ValueError(f"Use a text query of at most {MAX_QUERY_CHARS} characters.")
+    validate_characters(value)
+    value = value.removeprefix("\ufeff").strip()
+    if not value:
+        raise ValueError("Enter a nonblank query.")
+    return value
+
+
 @dataclass(frozen=True)
 class Budget:
     tokenize: Callable[[str], Tokens]
     limit: int
 
     def query(self, value: str) -> str:
-        if not isinstance(value, str) or len(value) > MAX_QUERY_CHARS:
-            raise ValueError(f"Use a text query of at most {MAX_QUERY_CHARS} characters.")
-        validate_characters(value)
-        value = value.removeprefix("\ufeff").strip()
-        if not value:
-            raise ValueError("Enter a nonblank query.")
+        value = query_text(value)
         tokens = self.tokenize(value)
         if not tokens.offsets:
             raise ValueError("Enter a query with at least one recognizable token.")
@@ -143,6 +148,17 @@ class Record:
     unknown_tokens: int
     text: str = field(repr=False)
     excerpt: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class Hit:
+    record: Record
+    score: float
+
+
+def check_k(k: int) -> None:
+    if type(k) is not int or k < 1:
+        raise ValueError("top-k must be a positive integer.")
 
 
 def prepare(pages: Iterable[Page], budget: Budget) -> tuple[Record, ...]:
