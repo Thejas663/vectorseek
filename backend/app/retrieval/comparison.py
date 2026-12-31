@@ -25,10 +25,12 @@ class Comparison:
 
 
 class CompareSearch:
-    def __init__(self, search: Search):
+    def __init__(self, search: Search, *, lexical: BM25 | None = None):
         self.search = search
         start = perf_counter()
-        self.lexical = BM25(search.index.records)
+        if lexical is not None and tuple(lexical.records.values()) != search.index.records:
+            raise ValueError("Lexical index belongs to a different collection.")
+        self.lexical = lexical if lexical is not None else BM25(search.index.records)
         self.build_ms = {**search.build_ms, "bm25": (perf_counter() - start) * 1000}
 
     def score(self, query: str, *, verify: bool = False) -> Comparison:

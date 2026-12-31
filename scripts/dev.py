@@ -80,7 +80,11 @@ def main() -> int:
                     str(backend_port),
                 ],
                 cwd=ROOT / "backend",
-                env={**os.environ, "VECTORSEEK_CORS_ORIGINS": origins},
+                env={
+                    **os.environ,
+                    "VECTORSEEK_CORS_ORIGINS": origins,
+                    "VECTORSEEK_WORKSPACE_ENABLED": "false",
+                },
                 start_new_session=True,
             )
         )

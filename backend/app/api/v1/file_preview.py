@@ -26,16 +26,19 @@ def _error(status: int, code: str, message: str) -> Response:
     )
 
 
-def _render(source: SourceFile, fields: dict[str, str], limits: FileLimits) -> Response:
+def upload_config(fields: dict[str, str]) -> ProcessingConfig:
     if not all(re.fullmatch(r"[0-9]{1,4}", value) for value in fields.values()):
         raise FileError("INVALID_CONFIG", "Use whole numbers for chunk size and overlap.")
     try:
-        config = ProcessingConfig.model_validate({k: int(v) for k, v in fields.items()})
+        return ProcessingConfig.model_validate({k: int(v) for k, v in fields.items()})
     except ValidationError:
         raise FileError(
             "INVALID_CONFIG", "Use a chunk size of 1 to 4096 and overlap of at most half."
         ) from None
-    result = ingest_file(source, config, limits)
+
+
+def _render(source: SourceFile, fields: dict[str, str], limits: FileLimits) -> Response:
+    result = ingest_file(source, upload_config(fields), limits)
     body = result.model_dump_json().encode("utf-8")
     if len(body) > limits.max_response_bytes:
         raise FileError("RESPONSE_LIMIT_EXCEEDED", "The preview exceeds the JSON byte limit.")
@@ -43,7 +46,7 @@ def _render(source: SourceFile, fields: dict[str, str], limits: FileLimits) -> R
 
 
 # The route consumes the stream directly. Document the same fields for Swagger's file picker.
-_FORM_SCHEMA = {
+FORM_SCHEMA = {
     "type": "object",
     "required": ["file"],
     "additionalProperties": False,
@@ -77,7 +80,7 @@ router = APIRouter()
         "requestBody": {
             "required": True,
             "content": {
-                "multipart/form-data": {"schema": _FORM_SCHEMA},
+                "multipart/form-data": {"schema": FORM_SCHEMA},
             },
         }
     },

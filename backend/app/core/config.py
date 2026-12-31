@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     )
 
     file_limits: FileLimits = FileLimits()
+    workspace_enabled: bool = False
+    workspace_db: Path = Path(__file__).resolve().parents[2] / "data" / "workspace.sqlite3"
     max_concurrent_files: int = Field(default=1, ge=1, le=2)
     cors_origins: tuple[str, ...] = Field(default=DEFAULT_ORIGINS, min_length=1)
 
