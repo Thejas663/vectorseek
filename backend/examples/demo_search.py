@@ -24,7 +24,68 @@ from .search_output import (
 EXAMPLE = "What should I do with my bat when a delivery lands right by my toes?"
 
 
+def _graph_options(args: argparse.Namespace):
+    tuning = (args.m, args.ef_construction, args.ef_search)
+    if args.index != "hnsw" and any(value is not None for value in tuning):
+        raise ValueError("Graph parameters require --index hnsw.")
+    if args.index and (
+        args.setup
+        or args.evaluate
+        or args.benchmark
+        or args.compare
+        or args.mode in ("lexical", "hybrid")
+    ):
+        raise ValueError("--index is for semantic queries only. Use benchmark-ann.sh for recall.")
+    if args.index == "hnsw":
+        from app.retrieval.hnsw import GraphConfig
+
+        return GraphConfig(
+            m=GraphConfig.m if args.m is None else args.m,
+            ef_construction=GraphConfig.ef_construction
+            if args.ef_construction is None
+            else args.ef_construction,
+            ef_search=GraphConfig.ef_search if args.ef_search is None else args.ef_search,
+        )
+    return None
+
+
+def _graph_search(pages, encoder, cache, graph, query: str, k: int) -> dict:
+    from app.retrieval.hnsw import GRAPH_SEED, HNSWIndex
+    from app.retrieval.vectors import document_vectors
+
+    encoder.budget.query(query)
+    records = prepare(pages, encoder.budget)
+    vectors, stats = document_vectors(records, encoder, cache)
+    index = HNSWIndex(records, vectors, graph)
+    neighbors = index.search(encoder.query(query), k)
+    return {
+        "mode": "semantic",
+        "index": "hnsw",
+        "build": asdict(stats),
+        "native_build_ms": index.build_ms,
+        "graph": {
+            **asdict(graph),
+            "effective_ef_search": neighbors.ef_search,
+            "dimension": index.native.d,
+            "threads": 1,
+            "metric": "inner_product",
+            "seed": GRAPH_SEED,
+        },
+        "requested": k,
+        "effective_k": neighbors.effective_k,
+        "returned": len(neighbors.hits),
+        "shortage": neighbors.warning,
+        "hits": [
+            {**asdict(h), "cosine": h.score, "semantic_rank": rank}
+            for rank, h in enumerate(neighbors.hits, 1)
+        ],
+        "query_calls": encoder.query_calls,
+        "document_calls": encoder.document_calls,
+    }
+
+
 def run(args: argparse.Namespace) -> dict:
+    graph = _graph_options(args)
     if args.file and args.query is None:
         raise ValueError("Use --file only with an explicit --query.")
     if args.setup and args.compare:
@@ -65,7 +126,9 @@ def run(args: argparse.Namespace) -> dict:
         }
     start = perf_counter()
     from app.retrieval.encoder import MiniLM
-    from app.retrieval.index import Search
+
+    if graph is None:
+        from app.retrieval.index import Search
 
     encoder = MiniLM()
     report = {
@@ -73,6 +136,13 @@ def run(args: argparse.Namespace) -> dict:
         "model_load_ms": encoder.load_ms,
         "runtime_init_ms": (perf_counter() - start) * 1000,
     }
+    cache = None if args.file else BACKEND / "embeddings" / "cricket.vectors"
+    if graph is not None:
+        result = _graph_search(pages, encoder, cache, graph, query, k)
+        if shortage := result.pop("shortage"):
+            warnings.append({"page": None, "code": "UNDERFILLED", "message": shortage})
+        return {**report, **result, "collection": collection, "warnings": warnings}
+
     if args.benchmark and not args.compare:
         from .evaluate_search import benchmark
 
@@ -80,7 +150,6 @@ def run(args: argparse.Namespace) -> dict:
     else:
         if not labels:
             encoder.budget.query(query)
-        cache = None if args.file else BACKEND / "embeddings" / "cricket.vectors"
         search = Search.build(pages, encoder, cache=cache)
         report["build"] = asdict(search.stats)
         if args.compare or args.mode == "hybrid":
@@ -109,7 +178,14 @@ def run(args: argparse.Namespace) -> dict:
         else:
             report.update(mode=collection, warnings=warnings)
             report["hits"] = [asdict(hit) for hit in search.search(query, k)]
-            if args.mode or args.explain:
+            if args.index == "exact":
+                report.update(
+                    index="exact",
+                    requested=k,
+                    effective_k=min(k, len(search.index.records)),
+                    returned=len(report["hits"]),
+                )
+            if args.mode or args.explain or args.index:
                 report.update(mode="semantic", collection=collection)
                 for rank, hit in enumerate(report["hits"], 1):
                     hit.update(semantic_rank=rank, cosine=hit["score"])
@@ -170,6 +246,14 @@ def main() -> None:
         help="Compare all modes for a query, evaluation or benchmark",
     )
     parser.add_argument("--alpha", type=float, help="Hybrid query semantic weight (default 0.50)")
+    parser.add_argument("--index", choices=("exact", "hnsw"), help="Semantic index (default exact)")
+    parser.add_argument("--m", type=int, help="HNSW M, 2 to 64 (default 16)")
+    parser.add_argument(
+        "--ef-construction", type=int, help="HNSW build breadth, M to 512 (default 128)"
+    )
+    parser.add_argument(
+        "--ef-search", type=int, help="HNSW breadth, 1 to 8192, raised to effective k (default 32)"
+    )
     parser.add_argument("--explain", action="store_true", help="Show query score details")
     parser.add_argument("--file", type=Path, help="One trusted PDF, TXT or Markdown with --query")
     parser.add_argument(

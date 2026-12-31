@@ -82,8 +82,21 @@ def comparison_output(index: BM25, result: "Comparison", mode: str, alpha: float
 
 def display_modes(report: dict, explain: bool) -> None:
     print(f"{report['collection']} | {report['build']['occurrences']} indexed occurrences")
+    if report.get("index") == "exact":
+        print(
+            f"Exact IP | requested {report['requested']} | effective k {report['effective_k']} | "
+            f"returned {report['returned']}"
+        )
+    if report.get("index") == "hnsw":
+        g = report["graph"]
+        print(
+            f"HNSW IP | {g['dimension']} dimensions | M {g['m']} | "
+            f"efConstruction {g['ef_construction']} | efSearch {g['effective_ef_search']} | "
+            f"requested {report['requested']} | effective k {report['effective_k']} | "
+            f"returned {report['returned']}"
+        )
     for w in report["warnings"]:
-        print(f"Page {w['page']} | {w['code']}")
+        print(w.get("message") or f"Page {w['page']} | {w['code']}")
     if "alpha" in report:
         print(f"Semantic weight {report['alpha']:g} | ranks L lexical · S semantic · H hybrid")
         if report["alpha"] in (0, 1):
