@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import process from "node:process";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { explore } from "./insights.mjs";
 
 const [web, origin, scenario, directory, pdf] = process.argv.slice(2);
 const api = origin + "/api/v1/";
@@ -36,9 +38,19 @@ const mark = page.locator(".vs-original mark");
 const button = (name, p = page) => p.getByRole("button", { name, exact: true });
 const click = async (name) => button(name).click();
 const counts = async () => {
-  const r = await context.request.get(api + "workspace/status");
-  assert.equal(r.status(), 200);
-  return r.json();
+  // Probes run outside the page's queue and can overlap an in-flight page read.
+  for (let attempt = 0; ; attempt++) {
+    const r = await context.request.get(api + "workspace/status");
+    if (r.status() !== 503 || attempt === 2) {
+      assert.equal(r.status(), 200);
+      return r.json();
+    }
+    assert.equal((await r.json()).code, "WORKSPACE_BUSY");
+    const seconds = Number(r.headers()["retry-after"]);
+    assert.ok(seconds > 0 && seconds <= 5);
+    console.log("Busy during read-only status probe, retrying after", seconds, "s");
+    await delay(1000 * seconds);
+  }
 };
 const errors = [],
   traffic = [],
@@ -167,7 +179,7 @@ async function demo() {
   assert.equal(await question.inputValue(), q4);
   const cold = await timed();
   assert.deepEqual(posted, [
-    { query: q4, mode: "semantic", index: "exact", explain: false, save_history: false, top_k: 3 },
+    { query: q4, mode: "semantic", index: "exact", explain: true, save_history: false, top_k: 3 },
   ]);
   assert.equal(cold.first.evidence.filename, "03-facing-yorkers.txt");
   assert.ok(Math.abs(cold.first.score - 0.652583) < 0.00001);
@@ -276,6 +288,7 @@ async function demo() {
   assert.equal(last.history, 0);
   assert.equal(last.runtime.exact_builds, 1);
   assert.equal(last.runtime.vector_builds, 1);
+  await explore(page, api, q4, views, join(directory, "..", "verified"), counts);
   await click("Documents");
   await button("Next").waitFor();
   await all("documents");
@@ -586,6 +599,46 @@ async function recover() {
     ids.filter((id) => id !== changed),
   );
   console.log("Identical filename copies, versioned replacement and independent search verified");
+  const orchard = "Prune dormant pear trees in winter. 🍐";
+  const before = await counts();
+  await nav("Documents");
+  for (const suffix of ["A", "B"]) {
+    await click("Add document");
+    await page
+      .getByPlaceholder("Document title")
+      .fill("Orchard " + suffix + " " + suffix.repeat(140));
+    await noteBox.fill(orchard);
+    await save();
+  }
+  await nav("Search");
+  const pair = await search("prune dormant pear trees", "Compare");
+  await settled();
+  const [one, two] = pair.rankings.semantic;
+  assert.notEqual(one.evidence.occurrence_id, two.evidence.occurrence_id);
+  assert.equal(one.evidence.excerpt, orchard);
+  assert.equal(two.evidence.excerpt, orchard);
+  await click("Why this result?");
+  await page.locator(".vi-math").waitFor();
+  await click("Passage map");
+  const count = page.locator(".vi-point").filter({ hasText: "2 passages at this position" });
+  await count.locator("circle").first().click({ force: true });
+  const choices = dialog.locator(".vi-neighbor");
+  await choices.first().waitFor();
+  assert.equal(await dialog.locator(".vi-neighbor[tabindex='0']").count(), 1);
+  await choices.first().focus();
+  await page.keyboard.press("ArrowDown");
+  assert.ok(await choices.nth(1).evaluate((el) => el === document.activeElement));
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    (t) => document.querySelector(".vi-map h2.vs-short")?.textContent === t,
+    two.evidence.title,
+  );
+  await page.locator(".vi-map mark").waitFor();
+  assert.equal(await page.locator(".vi-map mark").textContent(), orchard);
+  await click("Show full title");
+  await shot("two-notes", 1440);
+  assert.equal((await counts()).history, before.history);
+  console.log("Personal map verified with identical notes, different IDs, long titles and Unicode");
   console.log(
     "Second restart, PDF absence, keyboard removal, HNSW, hybrid endpoints and phone touch verified",
   );

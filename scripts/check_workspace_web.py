@@ -16,7 +16,7 @@ def exercise(demo):
         site = Site(directory, demo, directory / "rehearsal.sqlite3")
         pdf = directory / "running.pdf"
         pdf.write_bytes(coaching_pdf())
-        captures = ROOT / "tmp" / "phase07" / "verified"
+        captures = ROOT / "tmp" / "phase08" / "regression"
         site.build()
         with site.frontend():
             for scenario in ["demo"] if demo else ["import", "edit", "recover"]:
