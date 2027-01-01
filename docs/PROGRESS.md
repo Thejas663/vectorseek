@@ -1,5 +1,32 @@
 # Engineering progress
 
+## Phase 07 complete · From question to source
+
+Starting point `ef2a506` on main. The [website guide](WEBSITE.md) contains the launcher commands, a one-minute demonstration, the citation rationale, the viewport review and measurement boundaries. The 12 original files, 15 queries and acknowledgment are unchanged. The fixture SHA-256 remains `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`. No backend ranker, schema or model changes.
+
+| Verification | Observations |
+| --- | --- |
+| Baseline and final tests | The original 206 lightweight backend, 81 search and 8 Playwright tests passed before and after. Sixteen new controlled tests brought the total to 311 passed, 0 failed, 0 skipped and 0 blocked. Dependency check, Ruff, ESLint, strict TypeScript and Next.js production builds passed. |
+| Ingestion, search and preview | Both ingestion demonstrations reconstructed original slices. Bundled and local PDF HNSW queries and the 256-row smoke benchmark ran. The frozen CLI evaluation matched the complete prior evaluation. The existing preview served its homepage, metadata, health, Swagger, OpenAPI and both preview endpoints with workspace disabled. |
+| Numerical regression | Independent checks covered 225 pairs, 675 mixed scores and 75 orders. Maximum absolute cosine error was 1.0392 × 10⁻⁷ rounded up. All 15 top-three semantic sets agreed. HTTP parity covered 671 returned spans with zero score or order differences. HNSW recovered 45/45 exact top-three neighbors on this fixture. |
+| Real service | `./scripts/check-workspace.sh` recovered 12 hits across restart with maximum score change 0. The lock test waited 323.76 ms and recovery reached revision 5. API RSS was 80.17 MiB before the model, 552.88 MiB with warm exact search and 553.30 MiB with both indexes. These figures exclude the browser and Next.js. |
+| Real browser | `./scripts/check-workspace-web.sh` passed all four scenarios with real MiniLM, FAISS and isolated SQLite. The demo began with 12 documents, 15 occurrences, zero history and a cold encoder. Its additional note survived reload and a second tab. The separate personal rehearsal started empty. Two actual API restarts recovered the note and citation, then verified PDF absence. |
+| Interaction and privacy | Preview and cancellation left document counts unchanged. The same phrase occurred on PDF pages 1 and 3 with no mark on blank page 2. A rejected stale edit retained its draft. The old token disappeared after edit. Replacing one of two files with identical names kept the other searchable. Opt-in history replay used the current revision without duplication. Browser traffic stayed on the local origins. The test query sentinel stayed out of URLs and console, and local and session storage stayed empty. |
+| Launcher | A busy pinned port failed safely. A forced 413 while seeding removed the scratch directory and preserved an inherited database sentinel. Terminating the disposable personal API stopped its paired web child and preserved the rehearsal database. Ctrl-C stopped both owned services. The pre-existing preview continued running. |
+
+**Live ranking checks** used Compare, 15 results per method and weight 0.50 before any additional import. All methods referred to the same occurrence within each row. These are development checks with no generalization claim.
+
+| Target | Keyword rank and BM25 | Meaning rank and cosine | Hybrid rank and score |
+| --- | ---: | ---: | ---: |
+| Q04 · 03-facing-yorkers.txt | 7 · 1.743195 | 1 · 0.652583 | 1 · 0.598331 |
+| Q11 · 09-wicketkeeping.txt | 5 · 2.217832 | 12 · 0.364723 | 9 · 0.270021 |
+
+The complete page-1 match [0, 423) was verified and copied with title, version and span. On this 8 GB M3 the first submit reached a laid-out result in 4,223.80 ms and the verified mark in 4,255.20 ms. The median of 12 warm repeats was 30.35 ms for both measurements at animation-frame resolution. The unchanged snapshot and exact index built once. The separate API-only 75-sample warm HTTP median was 3.61 ms.
+
+**Corrections during review** included an initial standalone ranking render failure, excessively heavy full-page shading, crowded compact controls, unbounded title height, missing browser globals in the live test lint configuration and five initial assertions that also matched the framework's route announcer. Tests now target the workspace alert. An ambiguous first write keeps its draft when reconciliation changes the collection from empty to populated. Separate controlled tests check that a confirmed save followed by detail or indexing failure can recover without a second write. Final reruns passed.
+
+The website remains local, single-user and plaintext. The launchers require installed dependencies and the model setup for live inference. Chromium touch and zoom checks are emulated. Phase 08 retains detailed score contributions and an embedding projection. Unseen evaluation and public hosting remain pending.
+
 ## Phase 06 complete · Local search API and SQLite
 
 Verified on an 8 GB Apple M3, macOS 27.2.1 arm64, Python 3.12.16 and FAISS CPU 1.16.1. The [workspace guide](WORKSPACE.md) covers setup and recovery. The starting commit was `ca4d329`. The baseline was 161 lightweight, 77 optional search and 8 browser tests. The 12 files and question fixture stayed unchanged. Fixture SHA-256 is `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`.

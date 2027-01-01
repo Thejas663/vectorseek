@@ -4,7 +4,26 @@
 
 VectorSeek is an explainable hybrid search project. Its goal is to show how exact terms and shared meaning affect the rank of each passage and let readers trace results back to their sources.
 
-**Phase 06 complete · Local search API and SQLite persistence.** Save trusted notes and files, search them, open the exact cited page and recover the same evidence after a restart. The Python library and CLI remain available. The web example remains hand-authored.
+## Open VectorSeek
+
+After [installing the project](#quick-start) and the [local search model](#try-a-real-search), run this command from the checkout root.
+
+```sh
+./scripts/workspace-web.sh --demo
+```
+
+Open the printed **/workspace** address, usually [127.0.0.1:3010/workspace](http://127.0.0.1:3010/workspace). Try this question in the temporary cricket collection.
+
+> What should I do with my bat when a delivery lands right by my toes?
+
+**A 60-second tour**
+
+1. Pick the suggestion, leave **Meaning** selected and press Enter. Allow a few seconds for the first local model load.
+2. Open **Facing yorkers**. Follow rank 1 into the original page and copy its full citation. On a phone, tap **Back to results**.
+3. Choose **Compare**, set **Results** to 10 and search again. Follow the same passage from Keyword rank 7 to Meaning and Hybrid rank 1. Switching lists uses one response.
+4. Open **Documents** and add a short training note. Try your own query. Check **Save this search** once to revisit it in **History**.
+
+Ctrl-C stops the pair. Restart with the same command for a fresh demo. **Temporary demo** discards edits at shutdown. Use `./scripts/workspace-web.sh` without the flag for your own persistent plaintext SQLite collection, empty on first use. `./scripts/dev.sh` runs the stateless preview and illustrative example. [Website guide](docs/WEBSITE.md) covers ports, privacy, troubleshooting and measured browser behavior.
 
 ## Try a real search
 
@@ -67,7 +86,7 @@ npm ci --prefix frontend
 ./scripts/check.sh
 ```
 
-Start both services. Press Ctrl-C to stop them.
+Start the preview pair. Press Ctrl-C to stop both.
 
 ```sh
 ./scripts/dev.sh
@@ -81,8 +100,8 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 
 | Area | Responsibility | Tools |
 | --- | --- | --- |
-| `frontend/src/app`, `components` | Static page, original SVG artwork, interactive comparison and connection indicator | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
-| `frontend/src/lib`, `types` | API configuration, response validation, request cancellation and retry | Browser Fetch and AbortSignal |
+| `frontend/src/app`, `components` | Illustrative landing page and live search, reader, documents and history at `/workspace` | Next.js App Router, React, strict TypeScript, Tailwind CSS, Lucide |
+| `frontend/src/lib`, `types` | API configuration, response checks, citation verification and serialized requests | Zod, Fetch and AbortSignal |
 | `backend/app/ingestion`, `backend/examples` | File extraction, page attribution, normalization, position mapping, passage generation and cricket demos | Python, Pydantic, pypdf, ReportLab for fixtures |
 | `backend/app/retrieval`, `backend/search_tests` | BM25, CPU embeddings, flat and HNSW search, hybrid explanations, cache and numerical checks | Python, Sentence Transformers, PyTorch, FAISS CPU, NumPy |
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview, workspace routes and OpenAPI | FastAPI, Pydantic, Uvicorn |
@@ -94,7 +113,7 @@ The browser calls FastAPI directly. Health checks run on load and on request. Th
 
 ## Where the project is headed
 
-The interactive search website and evaluation on unseen questions remain future work.
+Phase 07 delivers local interactive search. Score contributions, an embedding projection, evaluation on unseen questions and public release remain future work.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

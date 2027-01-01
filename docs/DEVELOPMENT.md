@@ -43,6 +43,8 @@ For ad hoc Python sessions on macOS, use `bash -c 'source scripts/search-env.sh 
 
 ## Run and stop
 
+For live search, follow [model setup](RETRIEVAL.md#reproduce-the-demo), then run `./scripts/workspace-web.sh --demo` for the temporary collection or `./scripts/workspace-web.sh` for persistent documents. Follow the printed `/workspace` link after the production build. Ctrl-C stops both children. Rerun after frontend edits. The [website guide](WEBSITE.md) explains port overrides, storage and recovery.
+
 `./scripts/dev.sh` starts Uvicorn with reload and Next.js in development mode. It picks the first free IPv4 loopback ports in 3000–3099 and 8000–8099. It sets the frontend API URL and backend allowlist for that pair, overriding those two settings for its children. Open the printed frontend address. Ctrl-C stops both process groups. A server exit stops its sibling. No packages are installed on startup.
 
 For custom origins or to stop just the API, use two terminals instead. Stop each with Ctrl-C.
@@ -82,7 +84,9 @@ Open **POST /api/v1/ingestion/preview-file** in Swagger to select a PDF, TXT or 
 
 ## Verify
 
-Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts the health endpoint for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
+Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts health and workspace calls for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
+
+With the search lock and pinned model installed, run `./scripts/check-search.sh`, `./scripts/check-workspace.sh` and `./scripts/check-workspace-web.sh` sequentially. The last command runs production Chrome scenarios with a real API and scratch databases, including two API restarts. It writes only synthetic and demo captures under ignored `tmp/phase07/verified/`. It exercises the system clipboard with a demo citation. Save previous clipboard contents first if needed.
 
 Individual checks can be run as follows. Build before running the browser tests.
 
@@ -116,7 +120,7 @@ Use `uv` directly if already installed. In `frontend`, use npm with exact versio
 
 ## Troubleshooting
 
-- **Unavailable** — Use the printed ports, verify the API directly and check the browser origin against CORS. A request expires after five seconds.
+- **Unavailable** — Use the printed ports, verify the API directly and check the browser origin against CORS. The health client waits five seconds. The workspace client allows 90 seconds per network attempt for cold inference.
 - **Invalid response** — Check the target server and the JSON contract. The client expects a healthy VectorSeek API and a numeric three-part version.
 - **Startup validation error** — Check that the allowlist is a nonempty JSON array of complete origins. Remove unknown keys from the backend environment file.
 - **Browser executable missing** — Install Chromium and set the channel as shown above, or select an installed Chrome with `PLAYWRIGHT_CHANNEL=chrome`.

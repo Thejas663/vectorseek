@@ -1,8 +1,8 @@
 # VectorSeek architecture
 
-## Through Phase 06 · Implemented
+## Through Phase 07 · Implemented
 
-The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. Swagger and the preview CLIs exercise ingestion. An optional local process builds in-memory indexes for exact semantic, lexical and hybrid ranking.
+The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. The [live website](WEBSITE.md) pairs a dedicated build with a single workspace API. Swagger and the preview CLIs exercise ingestion. The following diagram shows the stateless preview.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 - **Ingestion** — `backend/app/ingestion` owns validation, identity, normalization, offset mapping and passage boundaries. The HTTP adapter limits body bytes, sanitizes validation errors and calls the same Python function as the CLI. Health does no ingestion work. See [Ingestion](INGESTION.md) for the contracts and measured costs.
 
 - **Files** — `ingestion/files` adds a parent ID and raw byte revision to page-local text identities. PDF physical pages retain their numbers even when textless. A failed parse rejects the entire file. The HTTP adapter limits concurrent uploads and runs synchronous processing in a worker thread. See [File ingestion](FILE_INGESTION.md).
-- **Page and layout** — App Router renders navigation, introduction and footer statically. The decorative field is generated from curves at build time. It contains no embeddings. Only the worked example and the connection indicator require client state.
+- **Page and layout** — On the landing page App Router renders navigation, introduction and footer statically. The decorative field is generated from curves at build time. It contains no embeddings. The worked example and connection indicator have separate client state.
 - **Health client** — `frontend/src/lib/config.ts` supplies the API base for both requests and docs. The client checks HTTP status, JSON and field values. The hook cancels obsolete requests, ignores stale completions and exposes manual retry. A five-second timeout or network error gives an unavailable state. Unexpected JSON gives an invalid state.
 - **Service** — `backend/app/main.py` creates FastAPI, mounts the versioned router and configures CORS. Lifespan logs use Uvicorn's logging setup. Pydantic Settings validates origins and file budgets before startup. `core/config.py` holds the version and API prefix. The file route exposes the ingestion result model directly. Framework defaults handle unknown routes, unsupported methods and unexpected errors without exposing a debug trace.
 - **Configuration** — The combined launcher pairs available loopback ports and passes settings through the environment. For independent processes, the backend reads `.env` and the frontend reads `.env.local`. Only public configuration enters browser bundles. See [Development](DEVELOPMENT.md).
@@ -74,6 +74,16 @@ flowchart LR
 `Channels` checks raw hits against the complete record tuple before calculating query-relative scores. Evaluation and interactive explanations use the same ordering. Each comparison performs one query embedding, one full FAISS scan and one lexical lookup. Different weights reuse those values. The independent reference scorer lives under tests. See [Retrieval](RETRIEVAL.md) for the row mapping, cache key, cutoff policy and measurements.
 
 The graph branch builds only `IndexHNSWFlat` for an approximate semantic query. It keeps a tuple of final records and lets the graph own its vector storage. Native IDs are checked before metadata access. The bounded list has no edge to fusion because normalization requires full scores. A standalone graph CLI query needs no flat index. The workspace can hold both for the current revision. The [benchmark](ANN_BENCHMARK.md) shares a read-only input matrix by convention and verifies native scores against explicit float64 norms outside the timers.
+
+## Browser workspace
+
+The [launcher](../scripts/workspace_web.py) supplies the exact API origin and collection kind before building a private temporary Next.js project with webpack. The project shares installed modules and owns its build directory. An instance marker distinguishes this web server. The launcher checks its API child's successful bind, health and enabled status before any write. The demo owns a new database and seeds the original file allowlist once by multipart. The personal path skips seeding. Only the API opens SQLite.
+
+The browser calls FastAPI directly. [Workspace](../frontend/src/components/workspace/workspace.tsx) gates operations on status, keeps drafts separate from a submitted snapshot and checks revisions on focus, visibility changes and navigation. A changed collection invalidates results. The [client](../frontend/src/lib/workspace/client.ts) serializes calls per tab, bounds outstanding work to 12 and lets an in-flight response drain before starting another. Obsolete queued reads are skipped. Each read is scoped to its path, generation and attempt. Changing selection remounts the reader by occurrence and changing searches remounts the ranking by submission. Two tabs can still compete for the server's one slot.
+
+[Contracts](../frontend/src/lib/workspace/contracts.ts) validate JSON, result counts, units, ranks, finite scores and occurrence consistency before display. One comparison response supplies all lists. A selection follows its occurrence across them. An unreturned position stays unknown. On narrow screens a native dialog handles focus and the ranked list stays mounted. The reader compares document detail to the search revision and hit, fetches one versioned page, and [checks the original slice](../frontend/src/lib/workspace/evidence.ts) before enabling copy.
+
+The [document editor](../frontend/src/components/workspace/documents.tsx) retains the inspected strong ETag and processing settings. A conflicting write requires reviewing the replacement version. A lost reply triggers reconciliation and blocks another save from that draft. Successful mutations invalidate rankings even if detail retrieval fails. [History](../frontend/src/components/workspace/history.tsx) replays against current sources without requesting another saved row. The browser stores no documents or searches on disk through the application.
 
 ## Workspace data flow
 

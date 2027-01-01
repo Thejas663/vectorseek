@@ -1,6 +1,6 @@
 # Local search API · Phase 06
 
-The preview app stays stateless. Use the workspace launcher for an explicit, single-user collection on loopback. The web page still illustrates ranking with a hand-authored example.
+The preview app stays stateless. For a browser and API paired on loopback, use the [live search website](WEBSITE.md). This guide describes the underlying API and its standalone launcher. Run only one workspace API per database.
 
 ## Launch
 

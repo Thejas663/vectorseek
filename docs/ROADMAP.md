@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases 01 through 06 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md), [three local rankings](RETRIEVAL.md), the [HNSW comparison](ANN_BENCHMARK.md) and the [local API](WORKSPACE.md). Preserve the development labels and reserve an unseen evaluation set for Phase 09.
+Phases 01 through 07 are complete. [Verification evidence](PROGRESS.md) covers the original text pipeline, [file preview](FILE_INGESTION.md), [three local rankings](RETRIEVAL.md), the [HNSW comparison](ANN_BENCHMARK.md), the [local API](WORKSPACE.md) and the [search website](WEBSITE.md). Preserve the development labels and reserve an unseen evaluation set for Phase 09.
 
 | Phase | Scope | Completion criteria |
 | --- | --- | --- |
@@ -12,6 +12,6 @@ Phases 01 through 06 are complete. [Verification evidence](PROGRESS.md) covers t
 | 05 | Approximate retrieval | Measure HNSW recall against the exact baseline over named parameter settings. Record build time, memory and warm-query latency separately. |
 | 06 | Search API and persistence | Publish typed search and document contracts. Verify SQLite restart recovery, search history, deletion and index consistency. |
 | 07 | Search workspace | Exercise document management, search controls and passage inspection with keyboard and phone layouts, including empty and failed states. |
-| 08 | Explainability and exploration | Reconcile displayed rank contributions with computed values. Compare modes and connect a labeled embedding projection back to source passages. |
+| 08 | Explainability and exploration | Reconcile displayed term and score contributions with computed values. Connect a labeled embedding projection back to source passages. |
 | 09 | Evaluation and reliability | Version a labeled evaluation set, reproduce quality and latency reports, add CI checks and test recovery after indexing failures. |
 | 10 | Release and portfolio | Verify a clean deployment within stated resource limits, document rollback and reproduce the demonstration from a release tag. |

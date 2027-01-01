@@ -58,3 +58,11 @@ Runtime adds `python-multipart` for streaming uploads. ReportLab is a developmen
 - Check versions inside the transaction. Two editors can submit the same raw content with different titles. Only the writer holding the current resource version can replace it.
 - Keep exact semantic retrieval as the default and expose three full rankings in one call. This avoids comparison across edits. A partial HNSW result cannot supply exact normalization bounds.
 - Keep private history off by default. Save only replay parameters and counts on request. A history item refers to the collection as it was and replays against the current revision.
+
+## Live browser workspace
+
+- Build each workspace in an owner-only scratch directory. The extra local build time buys isolation from Next development locks, existing previews and stale API origins. The browser uses an explicit public collection kind from that build.
+- Promote the already locked Zod 4.6.7 package to a direct runtime dependency. Typed parsing at the HTTP boundary keeps browser types and runtime checks together. Additional domain checks bind results to the exact submitted options and source identity.
+- Preserve a single selected occurrence across comparison lists. A small screen uses one full-height source dialog with focus restoration. The same reader verifies version, page and Unicode span on desktop and phone.
+- Drain active calls and discard obsolete reads. Aborting a browser request does not necessarily release the native worker. Retry only transient workspace contention on reads and unsaved searches. Reconcile ambiguous mutations through explicit inspection.
+- Use production Playwright with intercepted data for errors and timing races. Keep the separately launched real-model browser run in a different directory so the default web checks stay independent of model installation.
