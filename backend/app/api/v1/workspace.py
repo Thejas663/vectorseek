@@ -18,16 +18,21 @@ from app.workspace.contracts import (
     Detail,
     Documents,
     Error,
+    Evidence,
     History,
     Mutation,
     Note,
+    OccurrenceRequest,
     PageContent,
+    Projection,
+    ProjectionRequest,
     Removed,
     SearchRequest,
     SearchResponse,
     Status,
 )
 from app.workspace.errors import Failure
+from app.workspace.map import occurrence, project
 from app.workspace.service import Workspace
 
 from .file_preview import FORM_SCHEMA, upload_config
@@ -290,6 +295,20 @@ async def search(request: Request, options: SearchRequest) -> SearchResponse:
 async def history(request: Request, limit: Limit = 20, offset: Offset = 0) -> History:
     w = request.app.state.worker
     return await w.call(w.workspace.db.history, limit, offset)
+
+
+@router.post("/workspace/projection")
+async def projection(request: Request, options: ProjectionRequest) -> Projection:
+    """Project an exact snapshot, including pinned occurrences. Does not save history."""
+    w = request.app.state.worker
+    return await w.call(project, w.workspace, options)
+
+
+@router.post("/workspace/occurrence")
+async def lookup(request: Request, reference: OccurrenceRequest) -> Evidence:
+    """Resolve a single map selection to versioned page evidence."""
+    w = request.app.state.worker
+    return await w.call(occurrence, w.workspace, reference)
 
 
 @router.delete("/history/{key}")

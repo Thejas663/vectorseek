@@ -2,7 +2,7 @@
 
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING
@@ -25,7 +25,11 @@ if TYPE_CHECKING:
 
     from app.retrieval.comparison import CompareSearch
     from app.retrieval.hnsw import HNSWIndex
+    from app.retrieval.projection import Geometry
     from app.retrieval.vectors import BuildStats
+
+
+SEARCH_BYTES = 4 * 1024**2
 
 
 @dataclass
@@ -38,6 +42,9 @@ class Snapshot:
     stats: "BuildStats | None" = None
     exact: "CompareSearch | None" = None
     graph: "HNSWIndex | None" = None
+    snapshot_id: str = field(default_factory=lambda: uuid4().hex)
+    signature: str | None = None
+    geometry: "Geometry | None" = None
 
 
 class Workspace:
@@ -113,7 +120,11 @@ class Workspace:
         return result
 
     def _current(self, revision: int) -> Snapshot | None:
-        if self.snapshot and self.snapshot.revision != revision:
+        state = self.snapshot
+        if state and (
+            state.revision != revision
+            or (state.signature and (not self.encoder or state.signature != self.encoder.signature))
+        ):
             self.snapshot = None
         return self.snapshot
 
@@ -126,6 +137,7 @@ class Workspace:
             self.runtime.query_calls = self.encoder.query_calls
         return Status(
             enabled=True,
+            snapshot_id=state.snapshot_id if state else None,
             **counts,
             indexed_revision=state.revision if state else None,
             ready={
@@ -158,6 +170,7 @@ class Workspace:
         from app.retrieval.vectors import document_vectors
 
         state.matrix, state.stats = document_vectors(state.records, self.encoder)
+        state.signature = self.encoder.signature
         self.runtime.vector_builds += 1
 
     def _build(self, state: Snapshot, index: str):
@@ -230,7 +243,7 @@ class Workspace:
             document_encoding=document_ms,
             ranking=(finished - built) * 1000,
         )
-        if len(result.model_dump_json().encode()) > 4 * 1024**2:
+        if len(result.model_dump_json().encode()) > SEARCH_BYTES:
             raise Failure(413, "RESULT_TOO_LARGE", "Use fewer results or disable explanations.")
         self._check_revision(state)
         if request.save_history:

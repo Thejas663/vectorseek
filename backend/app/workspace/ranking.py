@@ -14,13 +14,12 @@ if TYPE_CHECKING:
     from .service import Snapshot
 
 
-def _hit(state, data, rank, kind, explain):
-    r = data["record"]
+def evidence(state, r) -> Evidence:
     source = r["source"]
     doc = state.owners[source["file_id"]]
     if doc.file_revision != source["file_revision"]:
         raise ValueError("Stale record.")
-    evidence = Evidence(
+    return Evidence(
         document_id=doc.id,
         version=doc.version,
         title=doc.title,
@@ -41,12 +40,15 @@ def _hit(state, data, rank, kind, explain):
         source_end=r["source_end"],
         excerpt=r["excerpt"],
     )
+
+
+def _hit(state, data, rank, kind, explain):
     fields = {k: data[k] for k in Explanation.model_fields if k in data}
     return Result(
         rank=rank,
         score=data["score"],
         score_type=kind,
-        evidence=evidence,
+        evidence=evidence(state, data["record"]),
         explanation=Explanation(**fields) if explain else None,
     )
 
@@ -106,6 +108,8 @@ def rank(state: "Snapshot", request: SearchRequest, encoder) -> SearchResponse:
         for name, hits in raw.items()
     }
     return SearchResponse(
+        corpus_size=len(state.records),
+        snapshot_id=state.snapshot_id,
         collection_revision=state.revision,
         mode=mode,
         index="bm25" if mode == "lexical" else request.index,

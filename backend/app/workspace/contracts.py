@@ -1,6 +1,6 @@
 """Strict inputs and typed public projections. No database or neural imports."""
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -156,6 +156,7 @@ class Removed(BaseModel):
 
 
 class Runtime(BaseModel):
+    projection_builds: int = 0
     encoder_initializations: int = 0
     snapshot_builds: int = 0
     vector_builds: int = 0
@@ -168,6 +169,8 @@ class Runtime(BaseModel):
 
 
 class Status(BaseModel):
+    score_details: bool = True
+    snapshot_id: str | None = None
     enabled: bool
     collection_revision: int
     indexed_revision: int | None
@@ -240,6 +243,8 @@ class Bounds(BaseModel):
 
 class SearchResponse(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
+    snapshot_id: str | None = None
+    corpus_size: int | None = None
     collection_revision: int
     mode: Mode
     index: Literal["bm25", "exact", "hnsw"]
@@ -258,4 +263,53 @@ class SearchResponse(BaseModel):
     rankings: dict[str, list[Result]]
     normalization: dict[str, Bounds] | None
     history_id: int | None = None
+    timing_ms: dict[str, float]
+
+
+OccurrenceId = Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class OccurrenceRequest(Contract):
+    collection_revision: int = Field(ge=0)
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    occurrence_id: OccurrenceId
+
+
+class ProjectionRequest(OccurrenceRequest):
+    query: str = Field(max_length=MAX_QUERY_CHARS, repr=False)
+    include: list[OccurrenceId] = Field(default_factory=list, max_length=3 * MAX_K)
+
+    @field_validator("query")
+    @classmethod
+    def valid_text(cls, value: str) -> str:
+        return query_text(value)
+
+
+class MapPoint(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    occurrence_id: str
+    document_id: str
+    version: int
+    title: str
+    page_number: int
+    source_start: int
+    xy: tuple[float, float]
+    semantic_rank: int
+    cosine: float
+
+
+class Projection(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    method: Literal["pca"] = "pca"
+    dimensions: Literal[384] = 384
+    model_revision: str
+    collection_revision: int
+    snapshot_id: str
+    count: int
+    displayed: int
+    sampled: bool
+    variance: tuple[float, float]
+    retained: float
+    query_xy: tuple[float, float]
+    points: list[MapPoint]
     timing_ms: dict[str, float]

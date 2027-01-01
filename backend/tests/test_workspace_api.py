@@ -219,3 +219,17 @@ def test_cancelled_request_cannot_queue_more_work(tmp_path):
             await worker.close()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("path", ["projection", "occurrence"])
+def test_map_guards_on_lightweight_install(api, path):
+    url = V1 + "workspace/" + path
+    payload = dict(collection_revision=0, snapshot_id=PRIVATE, occurrence_id=PRIVATE)
+    if path == "projection":
+        payload["query"] = PRIVATE
+        for bad in (dict(query=" "), dict(query="x" * 4097), dict(include=["x"] * 61)):
+            error(api.post(url, json={**payload, **bad}), 422, "INVALID_REQUEST")
+    error(api.post(url, json=payload, headers={"Origin": "null"}), 403, "ORIGIN_DENIED")
+    error(api.post(url, json={**payload, "save_history": True}), 422, "INVALID_REQUEST")
+    error(api.post(url, json=payload), 409, "STALE_MAP")
+    assert api.get(V1 + "workspace/status").json()["runtime"]["encoder_initializations"] == 0
