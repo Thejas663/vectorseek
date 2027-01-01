@@ -20,11 +20,17 @@ The live defaults are web 3010 and API 8010. To pin another pair, use `VECTORSEE
 
 1. Open the temporary demo. Pick the suggestion or type the question. **Meaning** starts with exact search and three results. Press Enter. The first query loads MiniLM and builds the index. Typing and changing settings do no inference.
 2. **Facing yorkers** appears first. Rank 1 in the margin identifies the same passage on page 1. Use **Copy citation**. On a narrow screen select the row to open the page and **Back to results** to restore the focused row and scroll position.
-3. Choose **Compare**, leave the weight at 0.50, request 10 results and submit. Switch the returned lists. That occurrence is 7th by Keyword and 1st by Meaning and Hybrid. With only three results, the interface cannot know its Keyword rank. Increase the limit and resubmit.
+3. Choose **Compare**, leave the weight at 0.50, request 10 results and submit. Switch the returned lists. That occurrence is 7th by Keyword and 1st by Meaning and Hybrid. Open **Why this result?** to see the two contributions and expand **Show calculation** for term frequencies. Full ranks can appear beyond the cutoff. A missing keyword match is unranked. The lean response only establishes positions in the returned lists.
 4. Ask “What should a wicketkeeper move first when collecting a delivery?” with 15 results. Select the wicketkeeping passage. Keyword places it 5th, ahead of Hybrid at 9th and Meaning at 12th. When a specific action such as “move” matters, lexical retrieval can bring the useful passage closer to the top. This is one development example. No method wins universally.
 5. Add your own note in **Documents**, then find a distinctive term via Keyword. Opt in to **Save this search** for one submission. Edit the note and rerun from **History**. The original revision stays visible and the search uses current sources.
 
 Scores are method-specific. Keyword returns BM25 or no matches. Meaning returns cosine, which can be negative. The blend uses query-relative scores between its endpoints. At weights 0 and 1 the server returns raw BM25 and cosine respectively. Scores carry no confidence interpretation. Standalone Meaning also offers approximate HNSW with optional integer search breadth 1–8,192. **Reset to defaults** keeps the question. Compare always uses exact rankings.
+
+## Show the reversal and inspect the map
+
+In step 3 choose **Hybrid** in the returned lists. Move the slider two steps left and submit. The passage starting at offset 383 in Running between wickets wins at 0.40. Move one step right and submit again. Facing yorkers takes first place at 0.45. The comparison shows both the new and previous ranks. Switch back to **Source** to read the highlighted span.
+
+Open **Passage map** from an exact result. The diamond marks the question. A ring marks the selection and a dashed outline identifies the top Meaning result. Select a dot or use the list with ↑, ↓, Home, End and Enter. A number on a dot opens a choice of occurrences. Try Meaning with three results, then choose rank 13 in the map and inspect the original page. Use Escape or **Back to results** to return. On a phone, **Back to map** closes the source first. See the [projection checks and interpretation](INSIGHTS.md).
 
 ## Why a citation needs a version and a span
 
@@ -51,11 +57,15 @@ The reader checks collection, document, resource version, file revision and page
 | Question rejected | Stay within 4,096 Unicode code points and the server's 256 model tokens. Shorten the draft. Reduce the result limit for oversized responses. |
 | Stale page or conflicting edit | Refresh and search again. For a changed note or file, review the latest version alongside the draft before explicitly adopting its version. A deleted item needs a new decision. |
 | Save reply lost | Check Documents or History before trying again. Automatic retries exclude writes and opted-in searches. If the save succeeded but indexing failed, retry search alone. |
+| Score details unavailable | Keep using the verified source. Rerun without saving to request fresh details. For an oversized search reply, choose the explicit lean retry. |
+| Map unavailable | Retry a failed fit or return to the list. After an edit or a server restart run a fresh search. Keyword and HNSW users can switch to Compare. |
 | SQLite unavailable | Check the path and permissions, stop other writers and follow the [workspace guide](WORKSPACE.md). Preserve existing data. |
 
 ## Browser measurements and inspection
 
 The [production browser suite](../scripts/check_workspace_web.py) uses two isolated builds and fresh data. Run `./scripts/check-workspace-web.sh` after setup. The [driver](../frontend/live/workspace.mjs) launches Chrome, submits real requests and checks returned evidence. No answer key, model substitution or network interception participates in the live site. The controlled [Playwright suite](../frontend/tests/workspace.spec.ts) runs separately under `./scripts/check.sh`.
+
+The following Phase 07 measurements provide the baseline. See [Phase 08 measurements](INSIGHTS.md) for the enriched search and map.
 
 The measured machine was an Apple M3 with 8 GB RAM, macOS 27.2.1 arm64, Node 26.13.1, headless Chrome 159, Python 3.12.16 and CPU FAISS 1.16.1. The collection held 12 documents and 15 occurrences. The first Meaning search followed a reload and a second tab, with no initialized encoder. The same browser then submitted the same query 12 more times. Each timer starts in the form's capture-phase submit handler and ends at the first animation frame observing a new laid-out result row or verified mark. Both checks can land in the same frame. These observations exclude building, seeding and navigation. They do not measure physical display latency.
 
@@ -73,4 +83,18 @@ Cold API encoder initialization took 3,903.12 ms. Indexing took 231.05 ms, inclu
 - Full-page marking originally looked striped. A faint continuous tint, slim edge and numbered gutter made both paragraphs easier to read. Partial matches keep a bounded inline mark. The selected row's secondary text has about 6.87:1 contrast against its background and the full-page mark about 14.19:1.
 - At 1280 × 800 the first two titles and source text fit above the fold. The compact phone submit button moved beside the question. The passage comparison wraps separately and keeps a single list visible.
 - The smallest import dialog originally hid its actions. Shorter spacing and a sticky action row keep them reachable. Capacity units stay together. Very long result titles now occupy at most two lines and the reader offers **Show full title**.
-- The final captures live in ignored `tmp/phase07/verified/`. The local handoff set is in `tmp/phase07/showcase/`. Public demonstration data and generated test inputs were used throughout. See [verification](PROGRESS.md) for outcomes and limits.
+- The Phase 07 captures live in ignored `tmp/phase07/verified/`. The local handoff set is in `tmp/phase07/showcase/`. Public demonstration data and generated test inputs were used throughout. See [verification](PROGRESS.md) for outcomes and limits.
+
+## Phase 08 visual review
+
+The [live insights run](../frontend/live/insights.mjs) exercises the production build at 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844 and 320 × 568. It checks the actual SVG viewport against the coordinate system and measures overflow inside the plot, score reader, source, dialog and document. All five widths measured zero horizontal overflow. Emulation includes a separate 200% visual scale check. These tests use Chrome on the Mac, without a physical phone or a full screen-reader audit.
+
+- A shared icon rule initially shrank the plot. Explicit sizing now gives both axes one common scale after resizing. Labels try several collision-free positions. On a dense map the text key and list remain available.
+- The first version placed the rank change too low. After a weight submission the two passages and their previous scores now appear immediately below the finding. The sample question wraps on narrow screens. Phones use a full-width reader with a reachable back action and citation footer.
+- Contrast ratios computed from the CSS colors were 7.47 to 1 for secondary text on the reader panel, 13.41 to 1 for map labels on their backing, 6.80 to 1 for axis text on the plot and 8.71 to 1 for lavender on the selected list background. The bar has numeric text, and marker shapes carry meaning without color.
+- The map and coincident-point chooser use one tab stop per list with arrow navigation. Keyboard checks cover accessible control names, focus return and selection. The real personal-mode rehearsal used two identical fruit-tree notes, distinct IDs and long titles.
+- Captures are local and ignored under `tmp/phase08/verified/` for insights and `tmp/phase08/regression/` for the other journeys. A short set of demo captures is in `tmp/phase08/showcase/`. See [costs and numerical limits](INSIGHTS.md#measured-costs-and-limits).
+
+The Phase 08 production run on the same Mac reached the first row in 4,708.2 ms and the verified source in 4,775.1 ms cold. The warm medians over 12 submissions were 28.65 ms for each. These timings include real MiniLM inference. This cold observation was slower than the Phase 07 run above. A separate successful Phase 08 run reached the row in 3,306.8 ms. Single cold observations vary too much to attribute that difference to the added diagnostics.
+
+During a rerun a browser-test status probe raced the source read after resizing and received 503. The driver now checks for `WORKSPACE_BUSY` and honors `Retry-After` up to twice for that read-only probe. The rerun encountered this condition, waited one second and completed the check. Unexpected errors still fail the run. The driver never repeats a write to recover a missing reply.

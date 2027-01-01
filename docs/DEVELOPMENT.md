@@ -86,7 +86,7 @@ Open **POST /api/v1/ingestion/preview-file** in Swagger to select a PDF, TXT or 
 
 Run `./scripts/check.sh` after installation. It checks installed Python dependencies, Ruff lint and formatting, pytest, ESLint, strict TypeScript, the production build and Playwright in sequence. Playwright starts a separate production web server on loopback port 3100 and intercepts health and workspace calls for deterministic responses. To choose another test port, run `TEST_PORT=3200 ./scripts/check.sh`.
 
-With the search lock and pinned model installed, run `./scripts/check-search.sh`, `./scripts/check-workspace.sh` and `./scripts/check-workspace-web.sh` sequentially. The last command runs production Chrome scenarios with a real API and scratch databases, including two API restarts. It writes only synthetic and demo captures under ignored `tmp/phase07/verified/`. It exercises the system clipboard with a demo citation. Save previous clipboard contents first if needed.
+With the search lock and pinned model installed, run `./scripts/check-search.sh`, `./scripts/check-workspace.sh`, `./scripts/check-insights.sh` and `./scripts/check-workspace-web.sh` sequentially. The last command runs production Chrome scenarios with a real API and scratch databases, including two API restarts. It writes demo and generated test captures under ignored `tmp/phase08/verified/` and `tmp/phase08/regression/`. The [numerical check](INSIGHTS.md) prints two JSON lines. A synthetic memory trial runs in its own process first, then a real API checks every development question. It exercises the system clipboard with a demo citation. Save previous clipboard contents first if needed.
 
 Individual checks can be run as follows. Build before running the browser tests.
 

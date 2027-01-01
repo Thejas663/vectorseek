@@ -66,3 +66,10 @@ Runtime adds `python-multipart` for streaming uploads. ReportLab is a developmen
 - Preserve a single selected occurrence across comparison lists. A small screen uses one full-height source dialog with focus restoration. The same reader verifies version, page and Unicode span on desktop and phone.
 - Drain active calls and discard obsolete reads. Aborting a browser request does not necessarily release the native worker. Retry only transient workspace contention on reads and unsaved searches. Reconcile ambiguous mutations through explicit inspection.
 - Use production Playwright with intercepted data for errors and timing races. Keep the separately launched real-model browser run in a different directory so the default web checks stay independent of model installation.
+
+## Score explanations and passage geometry
+
+- Request a single enriched result on capable servers. A bounded increase in response size buys immediate access to every returned explanation without another query, a second ranking or a second history write. Validate algebra before rounding. A broken optional field disables that explanation while the source remains independently verifiable.
+- Reuse full ranks and full-collection ranges. The applied weight belongs to the completed search. Returning raw units at the endpoints preserves the lexical and semantic contracts. A normalized sum there answers a different question.
+- Fit centered PCA lazily on the document snapshot. Two principal axes give deterministic coordinates with measurable information loss. A blocked scatter calculation keeps the large matrix read-only and memory bounded. A separate question transform costs one additional local encoding per opened run and avoids caching query vectors.
+- Draw a small SVG with a synchronized list. Limit the display to 256 occurrences, retain every returned hit and fit all rows. Revisit the cap if interaction measurements on large collections justify another rendering approach. See [measurements and limitations](INSIGHTS.md).

@@ -2,6 +2,8 @@
 
 Search the 12 original cricket notes or one trusted local file. Results are ranked source excerpts. The CLI and Python library run independently of the preview API. The [local workspace](WORKSPACE.md) reuses these rankers over explicitly saved SQLite sources. Inference is local. Results contain original evidence.
 
+The [interactive score and map guide](INSIGHTS.md) follows these same rankings through normalization, raw endpoints, per-term calculations and a deliberately lossy projection.
+
 ## Reproduce the demo
 
 Use the [project Python 3.12 environment](DEVELOPMENT.md) from the checkout root. The optional lock was compiled and verified on macOS arm64. It includes the development requirements. Only installation and explicit model setup need public downloads.

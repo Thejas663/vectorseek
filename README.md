@@ -18,10 +18,10 @@ Open the printed **/workspace** address, usually [127.0.0.1:3010/workspace](http
 
 **A 60-second tour**
 
-1. Pick the suggestion, leave **Meaning** selected and press Enter. Allow a few seconds for the first local model load.
-2. Open **Facing yorkers**. Follow rank 1 into the original page and copy its full citation. On a phone, tap **Back to results**.
-3. Choose **Compare**, set **Results** to 10 and search again. Follow the same passage from Keyword rank 7 to Meaning and Hybrid rank 1. Switching lists uses one response.
-4. Open **Documents** and add a short training note. Try your own query. Check **Save this search** once to revisit it in **History**.
+1. Pick the toes question, choose **Compare**, set **Results** to 10 and search at **Meaning weight 0.50**. The first query loads MiniLM locally.
+2. Select **Facing yorkers** and open **Why this result?**. It ranks seventh by Keyword and first by Meaning. Expand **Show calculation** and **bat** to follow one term into the score.
+3. Choose **Hybrid** in the returned rankings. Set weight to **0.40** and press **Search**. Repeat at **0.45**. Watch the selected passage overtake **Running between wickets**. On a phone, return to the list to adjust the weight and reopen the selected row.
+4. Open **Passage map**. Pick another point or use the ranked list to read and cite its original page. **Back to results** returns to your comparison. The [math and measurements](docs/INSIGHTS.md) explain why a closer dot can have a lower score.
 
 Ctrl-C stops the pair. Restart with the same command for a fresh demo. **Temporary demo** discards edits at shutdown. Use `./scripts/workspace-web.sh` without the flag for your own persistent plaintext SQLite collection, empty on first use. `./scripts/dev.sh` runs the stateless preview and illustrative example. [Website guide](docs/WEBSITE.md) covers ports, privacy, troubleshooting and measured browser behavior.
 
@@ -113,7 +113,7 @@ The browser calls FastAPI directly. Health checks run on load and on request. Th
 
 ## Where the project is headed
 
-Phase 07 delivers local interactive search. Score contributions, an embedding projection, evaluation on unseen questions and public release remain future work.
+Phase 08 adds verified score explanations and an interactive passage map to local search. Run `./scripts/check-insights.sh` after model setup for the independent numerical checks. Evaluation on unseen questions and public release remain future work.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

@@ -48,6 +48,8 @@ Use **Try it out** on the following routes under `/api/v1`. Test data in this ma
 | GET `/documents/{uid}/pages/{number}` | Verbatim extracted text and identity. Omit `version` only to browse the latest page. Always supply it for citations. |
 | PUT `/documents/{uid}` or `/documents/{uid}/file` | Full replacement, including metadata, with a single strong quoted `If-Match`. Returns 200, same ID and new version/ETag even if only the title changed. |
 | DELETE `/documents/{uid}` | Same precondition. Returns 200 with `deleted=true` and the committed collection revision. Dependent pages cascade. No prior version archive. A repeat returns 404. |
+| POST `/workspace/projection` | Read-only, exact snapshot, two principal coordinates per displayed occurrence and one question. |
+| POST `/workspace/occurrence` | Read-only, one verified snapshot reference to one Evidence object. |
 | POST `/search` | 200 with one revision and rankings keyed by mode. No implicit history. |
 | GET `/history` | Same pagination bounds, newest ID first. Replay the returned `request` on the current collection. |
 | DELETE `/history/{key}` or `/history` | Delete one numeric ID or clear all. Returns `removed`. |
@@ -106,3 +108,13 @@ Workspace errors use `{"code":"WORKSPACE_BUSY","message":"Another operation is i
 4. SQLite holds plaintext metadata and extracted pages. Original upload bytes and workspace vectors are discarded. History is off by default. Explicit saves retain the newest 50 requests, parameters, timestamps, counts and revisions, with replay saving disabled. Edits and deletions leave prior searches intact until eviction or explicit removal. Queries can themselves contain private text. Logical deletion cannot guarantee erasure from backups, filesystem snapshots or memory.
 
 Loopback and exact browser origins limit access. There is no authentication or encryption. Trust local processes and allowed origins. Defaults permit `http://127.0.0.1:3000` and `http://localhost:3000` plus same-origin Swagger. CORS exposes ETag and Retry-After. The service checks Origin even on simple multipart submissions. Saved data, search and history responses use `Cache-Control: no-store`. Avoid sharing shell history, Swagger screenshots or logs. Swagger assets use a CDN. The raw schema works offline. Keep public uploads disabled. [PDF resource limits](FILE_INGESTION.md#local-trust-boundary) cannot bound every parser allocation or recover text from scans.
+
+## Read the map without saving a query
+
+An enabled status advertises `score_details` and the current `snapshot_id` when built. A search returns the indexed occurrence count in `corpus_size` and its snapshot identifier. The browser requests explanations with that capability. API callers can still omit `explain`. A 4 MiB search size rejection happens before writing history. A lost response to an opted-in submission needs reconciliation in History.
+
+Use an exact search with at least one result. Copy `collection_revision`, `snapshot_id` and the selected evidence's `occurrence_id` into a JSON object. These three fields alone are the request for `POST /api/v1/workspace/occurrence`. For `POST /api/v1/workspace/projection`, add the same submitted `query` and an optional `include` array of up to 60 returned occurrence IDs. Keep the text out of the URL. Both routes share origin checks, one-worker admission, validation and no-store responses. Neither accepts history writes.
+
+The [map response](../backend/app/workspace/contracts.py) includes model revision, dimensions, variance shares, query coordinates, counts, sampling, timings and minimal point identity, position, raw cosine and full semantic rank. The cap is 512 KiB. No raw vectors or source excerpts travel in this response. An off-list selection uses the separate occurrence call followed by ordinary versioned document and page reads. An ID is a reference within a local snapshot, never an authentication credential.
+
+A foreign reference or restart yields 409 `STALE_MAP`. A concurrent revision change fails the final check. Refresh and submit again. A 413 `MAP_TOO_LARGE` leaves ranked inspection available. A 503 `MAP_UNAVAILABLE` drops the failed fit and allows explicit retry. The browser automatically retries only safe busy operations, at most twice. Health stays responsive during a fit. Status reports busy while the worker is occupied. Inspect `runtime.projection_builds` and `runtime.query_calls` between operations. See [math, privacy and costs](INSIGHTS.md).

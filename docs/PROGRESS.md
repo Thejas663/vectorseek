@@ -1,5 +1,23 @@
 # Engineering progress
 
+## Phase 08 complete · Explain a ranking and explore the passages
+
+Starting point `8926301` on main. Baseline reproduced with 206 lightweight backend, 81 optional search and 24 browser tests plus four live scenarios. The 12 original coaching files, acknowledgment, model, ranking implementations and 15 evaluation questions are unchanged. Fixture SHA-256 remains `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`. See the [one-minute demo, math and measurements](INSIGHTS.md), [website review](WEBSITE.md#phase-08-visual-review) and [API contract](WORKSPACE.md#read-the-map-without-saving-a-query).
+
+| Verification | Observed outcome |
+| --- | --- |
+| Lightweight and build | 208 backend and 33 Playwright tests passed. Dependency check, Ruff, formatting, ESLint, strict TypeScript and production build passed. |
+| Optional model suite | 93 passed. Covers empty, single, rank-one, no variance and repeated roots, identical notes, 280 indexed occurrences, bounded displays, fit failure, busy admission, recovery, pre-commit limits and invalidation across changes and restarts. |
+| Totals | 334 automated tests passed, 0 failed, 0 skipped, 0 blocked. Four additional live production browser scenarios passed. |
+| Independent math | Real MiniLM and exact FAISS over the frozen development questions. Full orders independently reconstructed at seven weights. All 671 equal-weight hits verified. Maximum cosine error 1.04e−7. The two map axes retain 30.64% centered variance. Only 1 of 15 closest neighbours survived, with 25 shared top-three positions out of 45. |
+| Evaluation parity | The complete CLI evaluation matched the earlier saved baseline. Keyword, Meaning and Hybrid top-one counts were 4, 8 and 6. Top-three counts were 6, 10 and 11. MRR was 0.422487, 0.636349 and 0.561376 respectively. |
+| Ingestion and preview | 12 notes and 15 passages reconstructed. The three-page PDF kept text on pages 1 and 3 and reported blank page 2. The original preview, API health, schema, docs and both stateless previews responded successfully. |
+| Workspace and graph | Real restarts preserved 12 checked hits with zero maximum score change. Rollback, locks, deletion, recovery and HTTP parity passed. Corpus and local PDF HNSW returned the expected evidence. The 256-row ANN smoke profile passed. |
+| Production browser | Demo and disposable persistent rehearsals with actual server restarts. The dedicated score and map journey issued 11 searches, 3 explicit projections and 2 off-list lookups with one fit, zero history changes and no off-origin traffic. Five viewport sizes had zero measured horizontal overflow. |
+| Self-review | Corrected inherited SVG dimensions, dense labels, narrow query wrapping, rank-change visibility, delayed projection reuse and keyboard navigation for identical coordinates. Rechecked the fixture, private path ignores and acknowledgment. Performed all changes in the project checkout. |
+
+The map is exact-search only and capped at 256 displayed points. Browser checks used Chrome emulation. The 8,192-row stress case measured synthetic numerical work. No unseen evaluation or deployment was performed.
+
 ## Phase 07 complete · From question to source
 
 Starting point `ef2a506` on main. The [website guide](WEBSITE.md) contains the launcher commands, a one-minute demonstration, the citation rationale, the viewport review and measurement boundaries. The 12 original files, 15 queries and acknowledgment are unchanged. The fixture SHA-256 remains `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`. No backend ranker, schema or model changes.

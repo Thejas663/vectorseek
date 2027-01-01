@@ -1,6 +1,6 @@
 # VectorSeek architecture
 
-## Through Phase 07 · Implemented
+## Through Phase 08 · Implemented
 
 The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. The [live website](WEBSITE.md) pairs a dedicated build with a single workspace API. Swagger and the preview CLIs exercise ingestion. The following diagram shows the stateless preview.
 
@@ -81,9 +81,17 @@ The [launcher](../scripts/workspace_web.py) supplies the exact API origin and co
 
 The browser calls FastAPI directly. [Workspace](../frontend/src/components/workspace/workspace.tsx) gates operations on status, keeps drafts separate from a submitted snapshot and checks revisions on focus, visibility changes and navigation. A changed collection invalidates results. The [client](../frontend/src/lib/workspace/client.ts) serializes calls per tab, bounds outstanding work to 12 and lets an in-flight response drain before starting another. Obsolete queued reads are skipped. Each read is scoped to its path, generation and attempt. Changing selection remounts the reader by occurrence and changing searches remounts the ranking by submission. Two tabs can still compete for the server's one slot.
 
-[Contracts](../frontend/src/lib/workspace/contracts.ts) validate JSON, result counts, units, ranks, finite scores and occurrence consistency before display. One comparison response supplies all lists. A selection follows its occurrence across them. An unreturned position stays unknown. On narrow screens a native dialog handles focus and the ranked list stays mounted. The reader compares document detail to the search revision and hit, fetches one versioned page, and [checks the original slice](../frontend/src/lib/workspace/evidence.ts) before enabling copy.
+[Contracts](../frontend/src/lib/workspace/contracts.ts) validate JSON, result counts, units, ranks, finite scores and occurrence consistency before display. One comparison response supplies all lists. A selection follows its occurrence across them. The explanation can supply a full rank outside the returned list. A position omitted from both stays unknown. On narrow screens a native dialog handles focus and the ranked list stays mounted. The reader compares document detail to the search revision and hit, fetches one versioned page, and [checks the original slice](../frontend/src/lib/workspace/evidence.ts) before enabling copy.
 
 The [document editor](../frontend/src/components/workspace/documents.tsx) retains the inspected strong ETag and processing settings. A conflicting write requires reviewing the replacement version. A lost reply triggers reconciliation and blocks another save from that draft. Successful mutations invalidate rankings even if detail retrieval fails. [History](../frontend/src/components/workspace/history.tsx) replays against current sources without requesting another saved row. The browser stores no documents or searches on disk through the application.
+
+## Ranking diagnostics and projection
+
+[Score validation](../frontend/src/lib/workspace/scores.ts) reconciles optional details with the selected hit, the collection statistics and matching occurrences across methods. The reader keeps the verified page mounted under the explanation. The previous comparison survives for a single compatible weight change. The request carries the submitted query and an explicit history choice. The slider only changes the draft.
+
+[Projection](../backend/app/retrieval/projection.py) fits a two-axis basis from the existing read-only occurrence matrix. The [map adapter](../backend/app/workspace/map.py) runs on the same admitted worker and uses the same pinned encoder and exact FAISS index. It stores the immutable fit on one snapshot. Collection changes, incompatible encoder signatures and snapshot loss invalidate it. A new random snapshot identifier prevents reuse after a restart at the same SQLite revision. The API checks ownership before encoding and checks revision again after the work.
+
+[Passage map](../frontend/src/components/workspace/passage-map.tsx) keeps a single pending or successful projection per mounted result, even when closed during loading. A new search unmounts the old operation. The [layout](../frontend/src/lib/workspace/geometry.ts) uses one scale, groups equal coordinates and preserves original positions. A separate selection opens only the chosen occurrence in the same versioned reader. Returning restores focus and result position. See [numerical verification](INSIGHTS.md).
 
 ## Workspace data flow
 
