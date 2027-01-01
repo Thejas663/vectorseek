@@ -1,0 +1,144 @@
+import { useState, useSyncExternalStore } from "react";
+import { ChevronRight, FileText, SearchX } from "lucide-react";
+import { methods, rankings, type Ranking, type Results } from "@/lib/workspace/contracts";
+import { Dialog, sourceName } from "./shared";
+import { Reader } from "./reader";
+
+const small = () => window.matchMedia("(max-width: 919px)");
+function subscribe(fn: () => void) {
+  const media = small();
+  media.addEventListener("change", fn);
+  return () => media.removeEventListener("change", fn);
+}
+const units = { bm25: "BM25", cosine: "cosine", hybrid: "hybrid" };
+export function ResultList({ results: r, refresh }: { results: Results; refresh: () => void }) {
+  const phone = useSyncExternalStore(
+    subscribe,
+    () => small().matches,
+    () => false,
+  );
+  const compare = r.mode === "compare";
+  const [view, setView] = useState<Ranking>(r.mode === "compare" ? "semantic" : r.mode);
+  const rows = r.rankings[view];
+  const [chosen, choose] = useState<string | undefined>(rows[0]?.evidence.occurrence_id);
+  const [open, setOpen] = useState(false);
+  const selection = rows.find((h) => h.evidence.occurrence_id === chosen);
+  const all = Object.values(r.rankings).flat();
+  const pinned = selection ?? all.find((h) => h.evidence.occurrence_id === chosen);
+  const copies = new Map<string, Set<string>>();
+  for (const { evidence: e } of all) {
+    if (!copies.has(e.title)) copies.set(e.title, new Set());
+    copies.get(e.title)!.add(e.document_id);
+  }
+  const close = () => setOpen(false);
+  const summary = compare && (
+    <div className="vs-comparison" role="group" aria-label="Returned rankings">
+      {rankings.map((name) => {
+        const position = r.rankings[name].find((h) => h.evidence.occurrence_id === chosen)?.rank;
+        return (
+          <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>
+            {methods[name]} <b>{position ? "#" + position : "—"}</b>
+            {!position && (
+              <small>
+                {name === "lexical" && !r.returned.lexical
+                  ? "No keyword matches"
+                  : "Outside shown results"}
+              </small>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  return (
+    <section className="vs-results" aria-label="Search results">
+      {compare && (
+        <div className="vs-compare">
+          <div>
+            <span className="vs-eyebrow">Passage rank</span>
+            <strong>{pinned ? sourceName(pinned.evidence.title) : "No passage selected"}</strong>
+          </div>
+          {summary}
+        </div>
+      )}
+      <div className="vs-columns">
+        <div className="vs-list">
+          <div className="vs-list-head">
+            <h2>{methods[view]} results</h2>
+            <span>
+              {r.returned[view]} of {r.requested} requested
+              {r.index === "hnsw" ? " · Approximate" : ""}
+            </span>
+          </div>
+          {rows.length === 0 && (
+            <div className="vs-zero">
+              <SearchX />
+              <h3>{view === "lexical" ? "No keyword matches" : "No passages found"}</h3>
+              <p>Try different words or another method.</p>
+            </div>
+          )}
+          {rows.map((h) => {
+            const e = h.evidence;
+            const ids = Array.from(copies.get(e.title)!);
+            return (
+              <button
+                key={e.occurrence_id}
+                className="vs-row"
+                aria-pressed={selection === h}
+                onClick={() => {
+                  choose(e.occurrence_id);
+                  setOpen(phone);
+                }}
+              >
+                <span className="vs-rank">{h.rank}</span>
+                <span className="vs-row-content">
+                  <span className="vs-title">
+                    <span>{sourceName(e.title)}</span>
+                    <ChevronRight />
+                  </span>
+                  <span className="vs-excerpt">{e.excerpt}</span>
+                  <span className="vs-row-foot">
+                    <FileText />
+                    <span>
+                      {ids.length > 1 && "Copy " + (ids.indexOf(e.document_id) + 1) + " · "}
+                      {e.filename ?? "Text note"}
+                    </span>
+                    <span>Page {e.page_number}</span>
+                    <span className="vs-score">
+                      {h.score.toFixed(4)} {units[h.score_type]}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {!phone && selection && (
+          <Reader
+            key={selection.evidence.occurrence_id}
+            revision={r.collection_revision}
+            hit={selection}
+            refresh={refresh}
+          />
+        )}
+        {!phone && pinned && !selection && (
+          <aside className="vs-note">
+            The selected passage is outside this list. Select a result or increase the limit and
+            search again.
+          </aside>
+        )}
+        {phone && open && selection && (
+          <Dialog full title="Read source" close={close}>
+            <Reader
+              key={selection.evidence.occurrence_id}
+              revision={r.collection_revision}
+              hit={selection}
+              refresh={refresh}
+              back={close}
+            />
+          </Dialog>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import { ArrowUpRight, CircleDashed } from "lucide-react";
+import Link from "next/link";
 import { Navigation } from "@/components/layout/navigation";
 import { WorkedExample } from "@/components/worked-example";
 import { repository } from "@/lib/config";
@@ -19,6 +20,20 @@ export default function Home() {
               Hybrid search weighs exact words and shared meaning. See why a passage matches your
               question.
             </p>
+            {process.env.NEXT_PUBLIC_WORKSPACE ? (
+              <Link
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-medium text-canvas"
+                href="/workspace"
+              >
+                Open search workspace <ArrowUpRight size={18} />
+              </Link>
+            ) : (
+              <p className="mt-5 text-sm text-secondary">
+                Launch live search
+                <br />
+                <code className="break-all text-lavender">./scripts/workspace-web.sh --demo</code>
+              </p>
+            )}
           </div>
         </section>
         <WorkedExample />
@@ -27,11 +42,11 @@ export default function Home() {
         <p className="flex items-center gap-2">
           <CircleDashed size={16} className="shrink-0 text-accent" />
           <span>
-            <strong className="font-medium text-secondary">Phase 06</strong>
+            <strong className="font-medium text-secondary">Local search</strong>
             <span className="px-2" aria-hidden="true">
               ·
             </span>
-            Local search API and SQLite storage.
+            Meaning, keyword and hybrid retrieval.
           </span>
         </p>
         <nav aria-label="Project" className="flex gap-6">

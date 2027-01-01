@@ -34,7 +34,7 @@ export function WorkedExample() {
     <section aria-labelledby="example-heading" className="example">
       <div className="example-heading flex flex-wrap items-center justify-between gap-4">
         <h2 id="example-heading" className="flex items-center gap-2.5 font-medium">
-          <Layers className="text-accent" size={21} /> Worked example
+          <Layers className="text-accent" size={21} /> Illustrative example
         </h2>
         <div className="switch grid grid-cols-2" role="group" aria-label="Matching perspective">
           {(["Keyword", "Meaning"] as const).map((name) => (

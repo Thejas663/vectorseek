@@ -100,7 +100,7 @@ def main() -> int:
                     str(frontend_port),
                 ],
                 cwd=ROOT / "frontend",
-                env={**os.environ, "NEXT_PUBLIC_API_URL": api},
+                env={**os.environ, "NEXT_PUBLIC_API_URL": api, "NEXT_PUBLIC_WORKSPACE": ""},
                 start_new_session=True,
             )
         )
