@@ -1,7 +1,13 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Copy, Undo2 } from "lucide-react";
 import { docPath, Problem } from "@/lib/workspace/client";
-import { detail, pageSchema, type Detail, type Hit } from "@/lib/workspace/contracts";
+import {
+  detail,
+  pageSchema,
+  type Detail,
+  type Hit,
+  type MapPoint,
+} from "@/lib/workspace/contracts";
 import { verify, citation } from "@/lib/workspace/evidence";
 import { Dialog, Failure, sourceName, useRead } from "./shared";
 
@@ -41,11 +47,15 @@ function CopyCitation({ text }: { text: string }) {
 }
 
 function PageText({
+  invalidate,
+  visible,
   hit,
   number,
   pages,
   refresh,
 }: {
+  invalidate?: () => void;
+  visible: boolean;
   hit: Hit;
   number: number;
   pages: Detail["pages"];
@@ -60,15 +70,20 @@ function PageText({
   const parts = match && data ? verify(data, e) : null;
   const body = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLElement>(null);
+  const positioned = useRef(false);
   useLayoutEffect(() => {
-    if (body.current && mark.current) {
+    if (visible && !positioned.current && body.current && mark.current) {
+      positioned.current = true;
       const area = body.current;
       area.scrollTop +=
         mark.current.getBoundingClientRect().top - area.getBoundingClientRect().top - 52;
     }
-  }, [data]);
+  }, [data, visible]);
+  const stale = error?.status === 409 || error?.status === 404;
+  useEffect(() => {
+    if (stale) invalidate?.();
+  }, [stale, invalidate]);
   if (error) {
-    const stale = error.status === 409 || error.status === 404;
     return (
       <Failure
         error={error}
@@ -127,15 +142,25 @@ function PageText({
 }
 
 export function Reader({
+  invalidate,
   hit,
   revision,
   refresh,
   back,
+  insight,
+  why,
+  explain,
+  mapPoint,
 }: {
   hit: Hit;
   revision: number;
   refresh: () => void;
   back?: () => void;
+  insight?: ReactNode;
+  why?: boolean;
+  explain?: (on: boolean) => void;
+  mapPoint?: MapPoint;
+  invalidate?: () => void;
 }) {
   const e = hit.evidence;
   const [number, setPage] = useState(e.page_number);
@@ -153,82 +178,109 @@ export function Reader({
       doc.file_revision !== e.file_revision ||
       doc.pages[e.page_number - 1]?.page_id !== e.page_id ||
       doc.pages[e.page_number - 1]?.page_text_revision !== e.page_text_revision);
+  useEffect(() => {
+    if (stale || outdated) invalidate?.();
+  }, [stale, outdated, invalidate]);
   return (
     <aside className="vs-reader" aria-label="Source reader">
       {back && (
         <button className="vs-link vs-back" onClick={back}>
           <ArrowLeft />
-          Back to results
+          {mapPoint ? "Back to map" : "Back to results"}
         </button>
       )}
-      <div className="vs-reader-head">
-        <div className="vs-between">
-          <span className="vs-eyebrow">
-            <BookOpen />
-            Source
-          </span>
-          <div className="vs-cluster">
-            {doc && doc.page_count > 1 && !stale && (
-              <button
-                className="vs-icon"
-                aria-label="Previous page"
-                disabled={number === 1}
-                onClick={() => setPage(number - 1)}
-              >
-                <ChevronLeft />
-              </button>
-            )}
-            <span className="vs-page-label">Page {number}</span>
-            {doc && doc.page_count > 1 && !stale && (
-              <button
-                className="vs-icon"
-                aria-label="Next page"
-                disabled={number === doc.page_count}
-                onClick={() => setPage(number + 1)}
-              >
-                <ChevronRight />
-              </button>
-            )}
+      {explain && (
+        <div className="vi-tabs" role="group" aria-label="Inspect passage">
+          <button aria-pressed={!why} onClick={() => explain(false)}>
+            <BookOpen /> Source
+          </button>
+          <button aria-pressed={!!why} onClick={() => explain(true)}>
+            Why this result?
+          </button>
+        </div>
+      )}
+      {why && insight}
+      <div className="vi-source" hidden={why}>
+        <div className="vs-reader-head">
+          <div className="vs-between">
+            <span className="vs-eyebrow">
+              <BookOpen />
+              {mapPoint ? "Meaning #" + mapPoint.semantic_rank : "Source"}
+            </span>
+            <div className="vs-cluster">
+              {doc && doc.page_count > 1 && !stale && (
+                <button
+                  className="vs-icon"
+                  aria-label="Previous page"
+                  disabled={number === 1}
+                  onClick={() => setPage(number - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+              )}
+              <span className="vs-page-label">Page {number}</span>
+              {doc && doc.page_count > 1 && !stale && (
+                <button
+                  className="vs-icon"
+                  aria-label="Next page"
+                  disabled={number === doc.page_count}
+                  onClick={() => setPage(number + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              )}
+            </div>
           </div>
+          <h2 className={longTitle && !expanded ? "vs-short" : undefined}>{sourceName(e.title)}</h2>
+          {mapPoint && (
+            <p className="vi-cos">{mapPoint.cosine.toFixed(6)} cosine · Exact ranking</p>
+          )}
+          <div className={longTitle && !expanded ? "vs-meta vs-short" : "vs-meta"}>
+            {e.filename || "Text note"}
+            {doc?.kind === "pdf" && " · Extracted PDF text"}
+          </div>
+          {longTitle && (
+            <button
+              className="vs-link"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Collapse title" : "Show full title"}
+            </button>
+          )}
+          {number !== e.page_number && (
+            <button className="vs-link" onClick={() => setPage(e.page_number)}>
+              <Undo2 />
+              Return to match
+            </button>
+          )}
         </div>
-        <h2 className={longTitle && !expanded ? "vs-short" : undefined}>{sourceName(e.title)}</h2>
-        <div className={longTitle && !expanded ? "vs-meta vs-short" : "vs-meta"}>
-          {e.filename || "Text note"}
-          {doc?.kind === "pdf" && " · Extracted PDF text"}
-        </div>
-        {longTitle && (
-          <button
-            className="vs-link"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "Collapse title" : "Show full title"}
-          </button>
-        )}
-        {number !== e.page_number && (
-          <button className="vs-link" onClick={() => setPage(e.page_number)}>
-            <Undo2 />
-            Return to match
-          </button>
+        {error ? (
+          <Failure
+            error={error}
+            retry={outdated ? refresh : retry}
+            label={outdated ? "Refresh and search again" : "Retry source"}
+          />
+        ) : stale ? (
+          <Failure
+            error={new Problem("STALE_CITATION")}
+            retry={refresh}
+            label="Refresh and search again"
+          />
+        ) : !doc ? (
+          <p className="vs-pad">Opening source…</p>
+        ) : (
+          <PageText
+            key={number}
+            visible={!why}
+            hit={hit}
+            number={number}
+            pages={doc.pages}
+            refresh={refresh}
+            invalidate={invalidate}
+          />
         )}
       </div>
-      {error ? (
-        <Failure
-          error={error}
-          retry={outdated ? refresh : retry}
-          label={outdated ? "Refresh and search again" : "Retry source"}
-        />
-      ) : stale ? (
-        <Failure
-          error={new Problem("STALE_CITATION")}
-          retry={refresh}
-          label="Refresh and search again"
-        />
-      ) : !doc ? (
-        <p className="vs-pad">Opening source…</p>
-      ) : (
-        <PageText key={number} hit={hit} number={number} pages={doc.pages} refresh={refresh} />
-      )}
     </aside>
   );
 }

@@ -2,6 +2,9 @@ import { z } from "zod";
 import { apiUrl } from "@/lib/config";
 
 const messages: Record<string, string> = {
+  STALE_MAP: "This map belongs to an earlier collection or server session. Search again.",
+  MAP_UNAVAILABLE: "The passage map could not be calculated. Your search is still available.",
+  MAP_TOO_LARGE: "The map exceeded the response limit. Browse your search results instead.",
   OFFLINE: "Couldn’t reach the workspace. Check the local server and try again.",
   INVALID: "The API returned an unexpected response. Check the server version.",
   WORKSPACE_BUSY: "Another operation is still running. Wait a moment, then retry.",

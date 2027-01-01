@@ -15,6 +15,8 @@ export const rankings: Ranking[] = ["lexical", "semantic", "hybrid"];
 const mode = z.enum(["semantic", "lexical", "hybrid", "compare"]);
 const status = z.object({
   enabled: z.literal(true),
+  score_details: z.boolean().optional(),
+  snapshot_id: id.nullish(),
   collection_revision: count,
   indexed_revision: count.nullable(),
   documents: count,
@@ -80,22 +82,54 @@ export const filePreview = z.object({
   page_count: positive,
   warnings: z.array(z.object({ page_number: positive, code: id })),
 });
+export const evidenceSchema = z.object({
+  ...source,
+  title: id,
+  filename: id.nullable(),
+  page_number: positive,
+  occurrence_id: id,
+  passage_id: id,
+  child_id: id.nullable(),
+  source_start: z.int(),
+  source_end: z.int(),
+  excerpt: id,
+});
+const term = z.object({
+  term: id,
+  tf: positive,
+  df: positive,
+  idf: z.number().positive(),
+  contribution: z.number().positive(),
+});
+const part = z
+  .number()
+  .min(0)
+  .max(1 + 1e-12)
+  .nullable();
+const cosine = z.number().min(-1.00001).max(1.00001);
+const explanation = z.object({
+  lexical_rank: positive.nullable(),
+  semantic_rank: positive.nullable(),
+  hybrid_rank: positive.nullable(),
+  length: count.nullable(),
+  matches: z.array(term).nullable(),
+  bm25: z.number().nonnegative().nullable(),
+  cosine: cosine.nullable(),
+  lexical_normalized: part,
+  semantic_normalized: part,
+  lexical_weighted: part,
+  semantic_weighted: part,
+  sum: part,
+});
+const bounds = z
+  .object({ min: z.number(), max: z.number(), constant: z.boolean() })
+  .refine((b) => b.min <= b.max && b.constant === (b.min === b.max));
 const hit = z.object({
   rank: positive,
   score: z.number().finite(),
   score_type: z.enum(["cosine", "bm25", "hybrid"]),
-  evidence: z.object({
-    ...source,
-    title: id,
-    filename: id.nullable(),
-    page_number: positive,
-    occurrence_id: id,
-    passage_id: id,
-    child_id: id.nullable(),
-    source_start: z.int(),
-    source_end: z.int(),
-    excerpt: id,
-  }),
+  evidence: evidenceSchema,
+  explanation: explanation.nullish().catch(null),
 });
 export type Hit = z.infer<typeof hit>;
 export type Evidence = Hit["evidence"];
@@ -119,6 +153,14 @@ export const request = z
 export type RequestOptions = z.infer<typeof request>;
 export const results = z.object({
   ...revision,
+  snapshot_id: id.nullish().catch(null),
+  corpus_size: count.max(8192).nullish().catch(null),
+  model_revision: id.nullish().catch(null),
+  analyzer: id.nullish().catch(null),
+  k1: z.number().positive().nullish().catch(null),
+  b: z.number().min(0).max(1).nullish().catch(null),
+  average_length: z.number().nonnegative().nullish().catch(null),
+  normalization: z.object({ bm25: bounds, cosine: bounds }).nullish().catch(null),
   mode,
   index: z.enum(["bm25", "exact", "hnsw"]),
   alpha: z.number().nullable(),
@@ -128,6 +170,41 @@ export const results = z.object({
   warnings: z.array(z.string()),
 });
 export type Results = z.infer<typeof results>;
+const xy = z.tuple([z.number().min(-2.001).max(2.001), z.number().min(-2.001).max(2.001)]);
+const unit = z
+  .number()
+  .min(0)
+  .max(1 + 1e-10);
+export const projection = z.object({
+  method: z.literal("pca"),
+  dimensions: z.literal(384),
+  ...revision,
+  snapshot_id: id,
+  model_revision: id,
+  count: positive.max(8192),
+  displayed: positive.max(256),
+  sampled: z.boolean(),
+  query_xy: xy,
+  variance: z.tuple([unit, unit]),
+  retained: unit,
+  points: z
+    .array(
+      z.object({
+        occurrence_id: id,
+        document_id: id,
+        title: id,
+        version: positive,
+        page_number: positive,
+        source_start: count,
+        xy,
+        cosine,
+        semantic_rank: positive,
+      }),
+    )
+    .max(256),
+});
+export type Projection = z.infer<typeof projection>;
+export type MapPoint = Projection["points"][number];
 export function consistent(data: Results, r: RequestOptions) {
   const names = r.mode === "compare" ? rankings : [r.mode];
   if (

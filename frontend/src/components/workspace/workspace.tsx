@@ -26,14 +26,15 @@ import {
 } from "@/lib/workspace/contracts";
 import { defaults, options, restore, type Draft } from "@/lib/workspace/options";
 import { SearchForm } from "./search-form";
-import { ResultList } from "./results";
+import { ResultList, type Pin, type Previous } from "./results";
+import { findHit } from "@/lib/workspace/scores";
 import { Documents } from "./documents";
 import { History } from "./history";
 import { Dialog, Failure, plural } from "./shared";
 
 const sections = { Search, Documents: Files, History: Clock };
 type View = keyof typeof sections;
-type Completed = { id: number; data: Results; draft: Draft; previous?: number };
+type Completed = { id: number; data: Results; draft: Draft; previous?: number; prior?: Previous };
 const demo = process.env.NEXT_PUBLIC_WORKSPACE === "demo";
 
 export function Workspace() {
@@ -49,6 +50,14 @@ export function Workspace() {
   const [notice, setNotice] = useState("");
   const [info, setInfo] = useState(false);
   const serial = useRef(0);
+  const pin = useRef<Pin | undefined>(undefined);
+  const remember = useCallback((p: Pin) => {
+    pin.current = p;
+  }, []);
+  const invalidate = useCallback(() => {
+    setDone(undefined);
+    setFailure(new Problem("STALE_MAP"));
+  }, []);
   const active = useRef(false);
   const revision = useRef<number | undefined>(undefined);
   const refreshing = useRef<Promise<Status | undefined> | null>(null);
@@ -68,6 +77,9 @@ export function Workspace() {
           setNotice("The collection changed. Search again to see current passages.");
         }
         revision.current = data.collection_revision;
+        setDone((last) =>
+          last?.data.snapshot_id && last.data.snapshot_id !== data.snapshot_id ? undefined : last,
+        );
         setStatus(data);
         setEpoch((n) => n + 1);
         return data;
@@ -110,14 +122,15 @@ export function Workspace() {
     setNotice(message);
     void refresh();
   }
-  async function search(save: boolean, submitted = draft, previous?: number) {
+  async function search(save: boolean, submitted = draft, previous?: number, lean = false) {
     if (active.current) return;
-    const body = options(submitted, save);
+    const body = options(submitted, save, !!status?.score_details && !lean);
     if (!body.success) {
       setFailure(new Problem("INVALID_QUERY"));
       return;
     }
     const id = ++serial.current;
+    const current = pin.current;
     active.current = true;
     setPending(true);
     setDone(undefined);
@@ -128,7 +141,30 @@ export function Workspace() {
       if (!consistent(data, body.data)) throw new Problem("INVALID");
       if (serial.current !== id) return;
       revision.current = data.collection_revision;
-      setDone({ id, data, draft: submitted, previous });
+      const same =
+        done &&
+        current &&
+        submitted.mode === "compare" &&
+        done.draft.mode === "compare" &&
+        done.draft.query === submitted.query &&
+        done.draft.limit === submitted.limit &&
+        done.draft.weight !== submitted.weight &&
+        data.snapshot_id &&
+        done.data.snapshot_id === data.snapshot_id &&
+        done.data.collection_revision === data.collection_revision;
+      const retained = same && current.chosen && findHit(data, current.chosen);
+      const compatible =
+        same &&
+        (!retained ||
+          JSON.stringify(retained.evidence) ===
+            JSON.stringify(findHit(done.data, current.chosen!)?.evidence));
+      setDone({
+        id,
+        data,
+        draft: submitted,
+        previous,
+        prior: compatible ? { pin: current, data: done.data } : undefined,
+      });
       if (save) setNotice("Search saved to History.");
       void refresh();
     } catch (e) {
@@ -253,6 +289,14 @@ export function Workspace() {
                 {failure && (
                   <div className="vs-error">
                     <Failure error={failure} retry={() => search(false)} label="Retry search" />
+                    {failure.code === "RESULT_TOO_LARGE" && (
+                      <button
+                        className="vs-link"
+                        onClick={() => search(false, draft, undefined, true)}
+                      >
+                        Retry without score details
+                      </button>
+                    )}
                     {failure.code === "MODEL_UNAVAILABLE" && (
                       <button
                         className="vs-link"
@@ -268,7 +312,11 @@ export function Workspace() {
                     {changed && (
                       <p className="vs-note">
                         Showing previous {methods[done.draft.mode]} results for “{done.draft.query}
-                        ”. Submit to apply changes.
+                        ”.{" "}
+                        {done.data.alpha !== null && (
+                          <>Applied weight {done.data.alpha.toFixed(2)}. </>
+                        )}
+                        Submit to apply changes.
                       </p>
                     )}
                     {done.previous !== undefined &&
@@ -281,6 +329,10 @@ export function Workspace() {
                     <ResultList
                       key={done.id}
                       results={done.data}
+                      query={done.draft.query}
+                      prior={done.prior}
+                      remember={remember}
+                      invalidate={invalidate}
                       refresh={async () => {
                         setDone(undefined);
                         if (await refresh()) void search(false, done.draft);

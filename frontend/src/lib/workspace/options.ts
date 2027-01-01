@@ -26,13 +26,13 @@ export function restore(r: RequestOptions): Draft {
     breadth: r.ef_search?.toString() ?? "",
   };
 }
-export function options(d: Draft, save: boolean) {
+export function options(d: Draft, save: boolean, explain = false) {
   const graph = d.mode === "semantic" && d.graph;
   return request.safeParse({
     query: d.query,
     mode: d.mode,
     top_k: d.limit,
-    explain: false,
+    explain,
     save_history: save,
     ...(graph ? { index: "hnsw", ...(d.breadth ? { ef_search: Number(d.breadth) } : {}) } : {}),
     ...(d.mode === "compare" || d.mode === "hybrid" ? { alpha: d.weight } : {}),
