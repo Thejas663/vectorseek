@@ -1,0 +1,585 @@
+{
+  "schema": "vectorseek.measurements.v1",
+  "latency": {
+    "platform": [
+      "Darwin",
+      "27.2.0",
+      "arm64"
+    ],
+    "cold": [
+      {
+        "startup_ms": 229.28958293050528,
+        "rss_mib": 518.890625,
+        "query_id": "Q01",
+        "ms": 3796.219417,
+        "bytes": 4618,
+        "stages": {
+          "embedding": 5.831041024066508,
+          "lookup": 1.4811669243499637,
+          "prepare": 4.8958329716697335,
+          "encoder_init": 3537.8774580312893,
+          "index": 221.6589170275256,
+          "document_encoding": 218.13637507148087,
+          "ranking": 7.431167061440647
+        }
+      },
+      {
+        "startup_ms": 288.919624988921,
+        "rss_mib": 476.703125,
+        "query_id": "Q01",
+        "ms": 2816.747292,
+        "bytes": 4618,
+        "stages": {
+          "embedding": 4.507291945628822,
+          "lookup": 0.1735000405460596,
+          "prepare": 4.671666072681546,
+          "encoder_init": 2678.2385419355705,
+          "index": 103.38695801328868,
+          "document_encoding": 100.39208398666233,
+          "ranking": 4.788167076185346
+        }
+      },
+      {
+        "startup_ms": 322.20533303916454,
+        "rss_mib": 538.359375,
+        "query_id": "Q01",
+        "ms": 2929.225791,
+        "bytes": 4616,
+        "stages": {
+          "embedding": 3.5073329927399755,
+          "lookup": 0.12283399701118469,
+          "prepare": 4.861209075897932,
+          "encoder_init": 2803.502207971178,
+          "index": 91.45516704302281,
+          "document_encoding": 89.33558396529406,
+          "ranking": 3.73112503439188
+        }
+      }
+    ],
+    "cold_median": 2929.225791,
+    "warm": {
+      "lexical": {
+        "http": {
+          "n": 75,
+          "median": 0.661042,
+          "p95": 0.7308546,
+          "maximum": 1.432917
+        },
+        "stages": {
+          "prepare": {
+            "n": 75,
+            "median": 4.202593117952347e-05,
+            "p95": 8.397037163376808e-05,
+            "maximum": 8.405186235904694e-05
+          },
+          "encoder_init": {
+            "n": 75,
+            "median": 8.393544703722e-05,
+            "p95": 0.000125030055642128,
+            "maximum": 0.000125030055642128
+          },
+          "index": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "document_encoding": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "ranking": {
+            "n": 75,
+            "median": 0.07545901462435722,
+            "p95": 0.10592056205496192,
+            "maximum": 0.4997500218451023
+          }
+        },
+        "failures": 0,
+        "retries": 0,
+        "startup_ms": 221.66162508074194,
+        "rss_mib": 80.96875,
+        "runtime": {
+          "projection_builds": 0,
+          "encoder_initializations": 0,
+          "snapshot_builds": 1,
+          "vector_builds": 0,
+          "exact_builds": 0,
+          "graph_builds": 0,
+          "document_calls": 0,
+          "query_calls": 0,
+          "openmp_runtimes": null,
+          "threads": null
+        }
+      },
+      "semantic": {
+        "http": {
+          "n": 75,
+          "median": 3.635917,
+          "p95": 3.8644169,
+          "maximum": 4.048917
+        },
+        "stages": {
+          "embedding": {
+            "n": 75,
+            "median": 2.7555000269785523,
+            "p95": 2.9279500362463295,
+            "maximum": 3.0389580642804503
+          },
+          "lookup": {
+            "n": 75,
+            "median": 0.04583294503390789,
+            "p95": 0.05809626309201121,
+            "maximum": 0.060999998822808266
+          },
+          "prepare": {
+            "n": 75,
+            "median": 4.202593117952347e-05,
+            "p95": 8.405186235904694e-05,
+            "maximum": 0.000125030055642128
+          },
+          "encoder_init": {
+            "n": 75,
+            "median": 0.00029208604246377945,
+            "p95": 0.00037497375160455704,
+            "maximum": 0.000459025613963604
+          },
+          "index": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "document_encoding": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "ranking": {
+            "n": 75,
+            "median": 2.835000050254166,
+            "p95": 3.012591472361237,
+            "maximum": 3.1398750143125653
+          }
+        },
+        "failures": 0,
+        "retries": 0,
+        "startup_ms": 224.074250087142,
+        "rss_mib": 552.390625,
+        "runtime": {
+          "projection_builds": 0,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 90,
+          "openmp_runtimes": 1,
+          "threads": 1
+        }
+      },
+      "hybrid": {
+        "http": {
+          "n": 75,
+          "median": 3.729042,
+          "p95": 3.9160999,
+          "maximum": 4.248166
+        },
+        "stages": {
+          "embedding": {
+            "n": 75,
+            "median": 2.7446659514680505,
+            "p95": 2.8821337269619107,
+            "maximum": 3.0594579875469208
+          },
+          "faiss": {
+            "n": 75,
+            "median": 0.04841701593250036,
+            "p95": 0.05547881592065096,
+            "maximum": 0.07050007116049528
+          },
+          "lexical_lookup": {
+            "n": 75,
+            "median": 0.041624996811151505,
+            "p95": 0.05357044283300638,
+            "maximum": 0.05820801015943289
+          },
+          "join_normalize": {
+            "n": 75,
+            "median": 0.025417073629796505,
+            "p95": 0.026400235947221518,
+            "maximum": 0.028416980057954788
+          },
+          "prepare": {
+            "n": 75,
+            "median": 4.202593117952347e-05,
+            "p95": 8.328352123498917e-05,
+            "maximum": 8.405186235904694e-05
+          },
+          "encoder_init": {
+            "n": 75,
+            "median": 0.00029208604246377945,
+            "p95": 0.00037497375160455704,
+            "maximum": 0.000500003807246685
+          },
+          "index": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "document_encoding": {
+            "n": 75,
+            "median": 0.0,
+            "p95": 0.0,
+            "maximum": 0.0
+          },
+          "ranking": {
+            "n": 75,
+            "median": 2.9315840220078826,
+            "p95": 3.0757795087993145,
+            "maximum": 3.300333977676928
+          }
+        },
+        "failures": 0,
+        "retries": 0,
+        "startup_ms": 225.46962497290224,
+        "rss_mib": 554.875,
+        "runtime": {
+          "projection_builds": 0,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 90,
+          "openmp_runtimes": 1,
+          "threads": 1
+        }
+      }
+    },
+    "extras": {
+      "compare": {
+        "ms": 5.661459,
+        "bytes": 58373,
+        "stages": {
+          "embedding": 3.328958060592413,
+          "faiss": 0.08837494533509016,
+          "lexical_lookup": 0.12049998622387648,
+          "join_normalize": 0.04200008697807789,
+          "prepare": 0.000125030055642128,
+          "encoder_init": 0.0008329516276717186,
+          "index": 0.0,
+          "document_encoding": 0.0,
+          "ranking": 4.119624965824187
+        }
+      },
+      "first": {
+        "ms": 21.6495,
+        "bytes": 5147,
+        "stages": {
+          "fit": 16.303834039717913,
+          "encoding": 3.3674159785732627,
+          "transform": 0.04054198507219553
+        }
+      },
+      "reused": {
+        "ms": 3.854416,
+        "bytes": 5132,
+        "stages": {
+          "fit": 0.0,
+          "encoding": 2.8784589376300573,
+          "transform": 0.03324996214359999
+        }
+      },
+      "detail": {
+        "ms": 1.009583,
+        "bytes": 811,
+        "stages": {}
+      },
+      "page": {
+        "ms": 1.14825,
+        "bytes": 808,
+        "stages": {}
+      },
+      "counters": [
+        {
+          "projection_builds": 0,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 1,
+          "openmp_runtimes": 1,
+          "threads": 1
+        },
+        {
+          "projection_builds": 0,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 2,
+          "openmp_runtimes": 1,
+          "threads": 1
+        },
+        {
+          "projection_builds": 1,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 3,
+          "openmp_runtimes": 1,
+          "threads": 1
+        },
+        {
+          "projection_builds": 1,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 4,
+          "openmp_runtimes": 1,
+          "threads": 1
+        },
+        {
+          "projection_builds": 1,
+          "encoder_initializations": 1,
+          "snapshot_builds": 1,
+          "vector_builds": 1,
+          "exact_builds": 1,
+          "graph_builds": 0,
+          "document_calls": 2,
+          "query_calls": 4,
+          "openmp_runtimes": 1,
+          "threads": 1
+        }
+      ]
+    }
+  },
+  "recovery": {
+    "same": [
+      {
+        "step": "two notes, Compare and map",
+        "result": 200,
+        "revision": 2,
+        "indexed": 2,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "replace",
+        "result": 200,
+        "revision": 3,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "delete",
+        "result": 200,
+        "revision": 4,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "after vectors, before publication",
+        "result": "503 INDEX_UNAVAILABLE",
+        "revision": 4,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 2,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "retry Compare",
+        "result": 200,
+        "revision": 4,
+        "indexed": 4,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 3,
+        "exact": 2,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "projection fault",
+        "result": "503 MAP_UNAVAILABLE",
+        "revision": 4,
+        "indexed": 4,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 3,
+        "exact": 2,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "current graph, map and citation",
+        "result": 200,
+        "revision": 4,
+        "indexed": 4,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hnsw",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 3,
+        "exact": 2,
+        "maps": 2,
+        "graph": 1
+      }
+    ],
+    "restart": [
+      {
+        "step": "two notes, Compare and map",
+        "result": 200,
+        "revision": 2,
+        "indexed": 2,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "replace",
+        "result": 200,
+        "revision": 3,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "delete",
+        "result": 200,
+        "revision": 4,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "after vectors, before publication",
+        "result": "503 INDEX_UNAVAILABLE",
+        "revision": 4,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 2,
+        "exact": 1,
+        "maps": 1,
+        "graph": 0
+      },
+      {
+        "step": "new process",
+        "result": 200,
+        "revision": 4,
+        "indexed": null,
+        "history": 0,
+        "ready": [],
+        "vectors": 0,
+        "exact": 0,
+        "maps": 0,
+        "graph": 0
+      },
+      {
+        "step": "retry Compare",
+        "result": 200,
+        "revision": 4,
+        "indexed": 4,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 0,
+        "graph": 0
+      },
+      {
+        "step": "current graph, map and citation",
+        "result": 200,
+        "revision": 4,
+        "indexed": 4,
+        "history": 0,
+        "ready": [
+          "compare",
+          "hnsw",
+          "hybrid",
+          "lexical",
+          "semantic"
+        ],
+        "vectors": 1,
+        "exact": 1,
+        "maps": 1,
+        "graph": 1
+      }
+    ]
+  }
+}

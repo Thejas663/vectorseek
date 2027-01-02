@@ -25,13 +25,18 @@ QUERY = {"query": "batting"}
 
 
 @contextmanager
-def controlled(path):
-    app = create_app(Settings(_env_file=None, workspace_enabled=True, workspace_db=path))
+def controlled(path, *, port=0, origin=None):
+    options = {"cors_origins": (origin,)} if origin else {}
+    app = create_app(Settings(_env_file=None, workspace_enabled=True, workspace_db=path, **options))
     server = uvicorn.Server(
         uvicorn.Config(app, access_log=False, log_level="error", log_config=None)
     )
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+        # A disposable browser build keeps its API origin across process restarts.
+        if port:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", port))
+        sock.listen()
         thread = Thread(target=server.run, kwargs={"sockets": [sock]})
         thread.start()
         try:

@@ -644,6 +644,49 @@ async function recover() {
   );
 }
 
+async function publication() {
+  const writes = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url() === api + "documents") writes.push(r.url());
+  });
+  await click("Paste text");
+  await page.getByPlaceholder("Document title").fill("Orchard notes");
+  const text = "Winter orchard 🌳\nProtect young pear trees.";
+  await noteBox.fill(text);
+  await save();
+  await nav("Search");
+  await click("Compare");
+  await question.fill("winter orchard");
+  await page.getByLabel("Save this search").check();
+  const failed = page.waitForResponse(api + "search");
+  await question.press("Enter");
+  const response = await failed;
+  assert.equal(response.status(), 503);
+  assert.equal((await response.json()).code, "INDEX_UNAVAILABLE");
+  await page.getByText(/Indexing failed/).waitFor();
+  assert.equal(await question.inputValue(), "winter orchard");
+  assert.equal(await mark.count(), 0);
+  const stale = await counts();
+  assert.deepEqual(
+    [stale.collection_revision, stale.indexed_revision, stale.history],
+    [1, null, 0],
+  );
+  await click("Retry search");
+  await settled();
+  assert.equal(await mark.textContent(), text);
+  assert.equal(await button("Copy citation").isEnabled(), true);
+  assert.deepEqual(
+    posted.map((r) => r.save_history),
+    [true, false],
+  );
+  assert.equal(writes.length, 1);
+  const valid = await counts();
+  assert.deepEqual([valid.collection_revision, valid.indexed_revision, valid.history], [1, 1, 0]);
+  console.log(
+    "One saved note, actual failed exact build, preserved question, verified retry and no history",
+  );
+}
+
 try {
   await mkdir(directory, { recursive: true });
   await page.goto(web + "/workspace");
@@ -651,6 +694,7 @@ try {
   else if (scenario === "import") await firstImport();
   else if (scenario === "edit") await changeSources();
   else if (scenario === "recover") await recover();
+  else if (scenario === "publication") await publication();
   else throw Error("Unknown scenario");
   assert.deepEqual(errors, []);
   assert.ok(traffic.every((url) => [origin, web].includes(new URL(url).origin)));
