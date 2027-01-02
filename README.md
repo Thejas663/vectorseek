@@ -39,6 +39,12 @@ backend/.venv/bin/python -m pip install --require-hashes -r backend/requirements
 
 The yorker passage ranked first by cosine and in the 50/50 blend. Across 15 frozen development questions, blending increased top-three hits from 10 to 11 but reduced first-place hits from 8 to 6. Semantic search remains the default. See [Retrieval](docs/RETRIEVAL.md) for all ranks, calculations, file mode, Python usage and timings. The default preview workflow works without search dependencies.
 
+## How often does the evidence appear?
+
+On 24 new questions about the coaching notes, Keyword retrieved the labeled passage in the top three 17 times. Meaning and Hybrid each did so 16 times. On 12 questions about a different set of fictional engineering notes, Meaning found 12, Keyword and Hybrid 11 each. These small, AI-authored sets measure one known span per question.
+
+Read the [evaluation, timings and restart trace](docs/EVALUATION.md) or follow the [one-minute walkthrough](docs/EVALUATION.md#one-minute-demo). After the development install, `./scripts/evaluate.sh --check-report` verifies the evidence and tables offline. With the model installed, `./scripts/evaluate.sh --all` repeats the experiment on disposable databases.
+
 ## Run the workspace API
 
 After the search setup above, run `./scripts/check-workspace.sh` for a disposable demonstration. It saves a note and a three-page PDF, verifies real server restarts, exercises rollback and deletion, then compares HTTP retrieval with the frozen CLI baseline in a separate database.
@@ -107,13 +113,14 @@ For separate servers, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` and `VE
 | `backend/app/api`, `backend/app/schemas` | Metadata, versioned liveness, ingestion preview, workspace routes and OpenAPI | FastAPI, Pydantic, Uvicorn |
 | `backend/app/workspace` | Document versions, migrations, page reconstruction, in-memory indexes and opt-in history | Python sqlite3, Pydantic |
 | `backend/tests`, `frontend/tests` | API contracts and browser behavior | pytest, HTTPX2, Playwright |
+| `backend/evaluation` | Frozen questions, occurrence-level rankings, latency and failure recovery | Python, SQLite, local HTTP |
 | `scripts`, `docs` | Local startup, verification and design notes | Bash, Python, Markdown |
 
 The browser calls FastAPI directly. Health checks run on load and on request. The example stays interactive when the API is offline. [Architecture](docs/ARCHITECTURE.md) describes the separate preview and local retrieval paths.
 
 ## Where the project is headed
 
-Phase 08 adds verified score explanations and an interactive passage map to local search. Run `./scripts/check-insights.sh` after model setup for the independent numerical checks. Evaluation on unseen questions and public release remain future work.
+Phase 09 measures search quality and recovery on the existing local product. Run `./scripts/check-insights.sh` after model setup for independent numerical checks. [GitHub Actions](https://github.com/Thejas663/vectorseek/actions/workflows/verify.yml) separates the lightweight and native CPU checks. Release work remains ahead.
 
 - [Roadmap](docs/ROADMAP.md) lists the ten phases and their completion criteria.
 - [Progress](docs/PROGRESS.md) records verification and limitations.

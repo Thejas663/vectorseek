@@ -1,5 +1,22 @@
 # Engineering progress
 
+## Phase 09 · Measure retrieval and prove recovery
+
+Starting point `5648e4d` on main. [Protocol](../backend/evaluation/PROTOCOL.md) and exact appendix frozen at `8f35131` before inference. The first valid [rankings](../backend/evaluation/quality-v1.json) were committed at `d5d40df`. A separate run reproduced all bytes. No questions, expected spans, served code, model, ranking settings or acknowledgments changed. See the [engineering report and walkthrough](EVALUATION.md).
+
+| Local verification | Observed outcome |
+| --- | --- |
+| Development | Original CLI matched the earlier saved evaluation. At three, Keyword found 6/15, Meaning 10/15 and Hybrid 11/15. |
+| Cricket holdout | 17/24, 16/24 and 16/24 at three in the same order. Hybrid gained C01 and lost C05 against Meaning. |
+| Engineering holdout | 11/12, 12/12 and 11/12. E09 fell from second by Meaning to fifth by Hybrid. |
+| Independent checks | All 51 full orders and prefixes matched the real HTTP contract under the declared tie policy. No cutoff changes. Maximum cosine error below 1.20 × 10⁻⁷. Independent source, hit, MRR, fusion and pair recount passed. |
+| Regression | 223 lightweight, 93 native and 33 browser tests passed, 349 total. Dependency checks, Ruff, formatting, ESLint, TypeScript and production build passed. Both ingestion demos, HNSW with notes and PDF, 256-row synthetic graph smoke, 671 explanation checks and 12 restart hits with zero score delta passed. |
+| Recovery | Both fault paths and five live production browser scenarios passed. A test socket initially could not rebind after a restart. Explicit address reuse on the owned fixture socket fixed that. A separate cold browser attempt timed out. The full rerun passed at the original timeout. |
+| Timing | First warm HTTP medians of 0.661, 3.636 and 3.729 ms on 15 occurrences. Repeated timings were slower. See the report for the boundaries and all three cold observations. |
+| Automation | [Verify](../.github/workflows/verify.yml) separates model-free Chromium checks and main-only native inference. [Hosted job results](https://github.com/Thejas663/vectorseek/actions/workflows/verify.yml) are specific to each commit. |
+
+No release or deployment was attempted. The two AI-authored holdouts have now been used and cannot support a new blind comparison after tuning.
+
 ## Phase 08 complete · Explain a ranking and explore the passages
 
 Starting point `8926301` on main. Baseline reproduced with 206 lightweight backend, 81 optional search and 24 browser tests plus four live scenarios. The 12 original coaching files, acknowledgment, model, ranking implementations and 15 evaluation questions are unchanged. Fixture SHA-256 remains `69169ca8f375ae362738c357e507c68a53dff5946d81e2707f7c3d34636727e4`. See the [one-minute demo, math and measurements](INSIGHTS.md), [website review](WEBSITE.md#phase-08-visual-review) and [API contract](WORKSPACE.md#read-the-map-without-saving-a-query).

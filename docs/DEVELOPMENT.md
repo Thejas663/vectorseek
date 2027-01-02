@@ -88,6 +88,8 @@ Run `./scripts/check.sh` after installation. It checks installed Python dependen
 
 With the search lock and pinned model installed, run `./scripts/check-search.sh`, `./scripts/check-workspace.sh`, `./scripts/check-insights.sh` and `./scripts/check-workspace-web.sh` sequentially. The last command runs production Chrome scenarios with a real API and scratch databases, including two API restarts. It writes demo and generated test captures under ignored `tmp/phase08/verified/` and `tmp/phase08/regression/`. The [numerical check](INSIGHTS.md) prints two JSON lines. A synthetic memory trial runs in its own process first, then a real API checks every development question. It exercises the system clipboard with a demo citation. Save previous clipboard contents first if needed.
 
+Run `./scripts/evaluate.sh --check-report` to verify the saved rankings and generated tables with development dependencies alone. With native dependencies, `./scripts/evaluate.sh --all` verifies tokenizer coverage, repeats all rankings, benchmarks loopback HTTP and injects a failed exact build in a temporary process. See [the protocol and CI paths](EVALUATION.md#reproduce). Run one heavy command at a time. The live suite now adds a fifth scenario with a saved note, a failing search and a successful retry.
+
 Individual checks can be run as follows. Build before running the browser tests.
 
 ```sh

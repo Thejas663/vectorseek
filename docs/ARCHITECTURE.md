@@ -1,6 +1,6 @@
 # VectorSeek architecture
 
-## Through Phase 08 · Implemented
+## Through Phase 09 · Implemented
 
 The monorepo contains a Next.js web app, a modular FastAPI service and independently callable Python ingestion and retrieval packages. The landing page compares hand-authored passages. The [live website](WEBSITE.md) pairs a dedicated build with a single workspace API. Swagger and the preview CLIs exercise ingestion. The following diagram shows the stateless preview.
 
@@ -41,6 +41,12 @@ flowchart LR
 | `/openapi.json` | Machine-readable service schema |
 
 The POST previews accept JSON at `/api/v1/ingestion/preview` and multipart at `/api/v1/ingestion/preview-file`. Preview mode permits GET and POST from explicit origins. The opt-in API adds PUT, DELETE, If-Match and exposed ETag and Retry-After headers.
+
+## Offline evaluation
+
+[Evaluation](EVALUATION.md) depends on the product in one direction. No serving module or browser asset imports labels. `scripts/evaluate.sh` separates the heavy stages by process. `fixture.py` checks source bytes and coverage. `http.py` uploads only allowlisted files to a fresh single-worker API per collection and verifies versioned evidence. Those processes exit before `quality.py` loads the canonical production comparison engine. Cross-run identity uses the file hash, filename, physical page and source interval. Random database IDs remain local.
+
+`check_record.py` independently reconstructs hits, arithmetic and pairs from the committed rankings. `report.py` renders those results separately from machine-specific timing observations. Neither needs model weights. `latency.py` times fresh processes against an isolated saved corpus. `recovery.py` patches only a test worker at the exact constructor, then exercises retry and process replacement. The same failure is observable through a real browser with a scratch API bound to its single test origin.
 
 ## Local retrieval
 

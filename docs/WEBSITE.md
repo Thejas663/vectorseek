@@ -98,3 +98,9 @@ The [live insights run](../frontend/live/insights.mjs) exercises the production 
 The Phase 08 production run on the same Mac reached the first row in 4,708.2 ms and the verified source in 4,775.1 ms cold. The warm medians over 12 submissions were 28.65 ms for each. These timings include real MiniLM inference. This cold observation was slower than the Phase 07 run above. A separate successful Phase 08 run reached the row in 3,306.8 ms. Single cold observations vary too much to attribute that difference to the added diagnostics.
 
 During a rerun a browser-test status probe raced the source read after resizing and received 503. The driver now checks for `WORKSPACE_BUSY` and honors `Retry-After` up to twice for that read-only probe. The rerun encountered this condition, waited one second and completed the check. Unexpected errors still fail the run. The driver never repeats a write to recover a missing reply.
+
+## Phase 09 recovery rehearsal
+
+The fifth [live browser scenario](../frontend/live/workspace.mjs) submits a note once to a disposable database and then asks for Compare with history enabled. The test worker fails its first exact constructor after validating the vectors. The page keeps the question, offers **Retry search** and shows no stale excerpt. Retry disables history, shows the current source and enables the citation control. The API confirms one revision, two vector builds, one exact build and zero history entries.
+
+The complete rehearsal on the M3 measured 4,663.2 ms to first row and 4,699.8 ms to verified source cold. Both warm medians were 30.2 ms across 12 repeated submissions. One earlier run exceeded the 18-second response wait. Its incomplete measurement was excluded. The successful rerun used the same timeout. See the [separate HTTP study](EVALUATION.md#http-latency) for varied questions and method costs.

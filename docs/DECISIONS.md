@@ -73,3 +73,10 @@ Runtime adds `python-multipart` for streaming uploads. ReportLab is a developmen
 - Reuse full ranks and full-collection ranges. The applied weight belongs to the completed search. Returning raw units at the endpoints preserves the lexical and semantic contracts. A normalized sum there answers a different question.
 - Fit centered PCA lazily on the document snapshot. Two principal axes give deterministic coordinates with measurable information loss. A blocked scatter calculation keeps the large matrix read-only and memory bounded. A separate question transform costs one additional local encoding per opened run and avoids caching query vectors.
 - Draw a small SVG with a synchronized list. Limit the display to 256 occurrences, retain every returned hit and fit all rows. Revisit the cap if interaction measurements on large collections justify another rendering approach. See [measurements and limitations](INSIGHTS.md).
+
+## Known-span evaluation and recovery
+
+- **Freeze before scoring.** The first clean evaluation commit fixes the bytes, model and method settings. The two [holdouts](EVALUATION.md) test different changes to the development setup. Report them separately and retain all misses. A verified score tie may change API occurrence order. The canonical order remains fixed.
+- **Keep the measurement boundary explicit.** Measure startup, request through JSON parse, server stages and UI rendering separately. Preserve timings independently of reproducible rankings. Gate on correct evidence and build counts. Machine-specific millisecond limits would make shared CI sensitive to runner load.
+- **Test actual publication failure.** A durable edit can precede a failed index build. Hold the constructor after vector creation, check concurrent admission and exit the failed process before a retry. This proves what survives a restart without adding an application fault endpoint.
+- **Separate environments.** PRs install only the development lock and use Playwright Chromium on Ubuntu. Main also verifies the Apple silicon lock on a compatible hosted Mac. Keep all checkout permissions read-only and all workspaces disposable.
