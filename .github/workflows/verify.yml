@@ -1,0 +1,87 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  HF_HUB_OFFLINE: "1"
+
+jobs:
+  lightweight:
+    name: Lightweight checks and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12.16"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.1"
+          package-manager-cache: false
+      - name: Install development lock in an empty environment
+        run: |
+          test ! -e backend/.venv
+          test ! -e backend/models
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r backend/requirements-dev.txt
+          backend/.venv/bin/python -I -c 'from importlib.util import find_spec; assert not any(map(find_spec, ["torch", "faiss", "sentence_transformers", "tokenizers"]))'
+      - name: Verify frozen inputs, evidence and published tables offline
+        run: |
+          ./scripts/evaluate.sh --integrity
+          ./scripts/evaluate.sh --check-record
+          ./scripts/evaluate.sh --check-report
+      - name: Install the locked frontend and Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Test backend, lint, types, production build and one browser worker
+        run: ./scripts/check.sh
+
+  native:
+    name: MiniLM, FAISS and recovery
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The last 3.12 patch with a macOS arm64 setup-python bundle.
+          python-version: "3.12.10"
+          architecture: arm64
+      - name: Install the hashed Apple silicon CPU lock
+        run: |
+          test "$(uname -m)" = arm64
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r backend/requirements-search.txt
+          backend/.venv/bin/python -m pip check
+          ./scripts/evaluate.sh --check-record
+      - name: Fetch and verify the pinned MiniLM files
+        timeout-minutes: 8
+        run: ./scripts/demo-search.sh --setup
+      - name: Exercise real retrieval and workspace restarts
+        run: |
+          ./scripts/check-search.sh
+          ./scripts/check-workspace.sh
+          ./scripts/check-insights.sh
+      - name: Reproduce v1, measure HTTP and inject isolated failures
+        run: ./scripts/evaluate.sh --all
